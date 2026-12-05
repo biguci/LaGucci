@@ -350,6 +350,48 @@
         "bytes": 5740871,
         "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
       }
+    },
+    {
+      "id": "qa-direct-upload",
+      "title": "Kiểm tra đăng trực tiếp",
+      "subtitle": "",
+      "description": "Mô tả bộ skin của bạn.",
+      "version": "R17",
+      "gameVersion": "1.64.1.14",
+      "quality": "high",
+      "skinCount": 1,
+      "camera": 75,
+      "date": "2026-12-06",
+      "theme": "violet",
+      "published": false,
+      "featured": false,
+      "tags": [
+        "AOV",
+        "iOS"
+      ],
+      "notes": [],
+      "skins": [],
+      "files": [
+        {
+          "url": "downloads/1883da53448a-LaGucci_R16_20Skin_Cam75_MayManh.zip",
+          "bytes": 5976774,
+          "sha256": "1883da53448a41ae038faf0557ea485a5023bba7c7efeda7ba8b626c3e36c514",
+          "format": "zip"
+        },
+        {
+          "url": "downloads/57821d20a48c-LaGucci_R16_20Skin_Cam75_MayManh.3105",
+          "bytes": 13837147,
+          "sha256": "57821d20a48c7dd6b7abbbba3bb4bd6ac7d778161d3249f001517e1e618c5c75",
+          "format": "3105"
+        }
+      ],
+      "coverImage": "assets/user/1796493779781-airi.jpg",
+      "backup": null
     }
-  ]
+  ],
+  "publication": {
+    "id": "155ddea9-2672-4635-b11d-7c7c4a5bb439",
+    "at": "2026-12-05T18:02:59.948Z",
+    "by": "biguci"
+  }
 }
