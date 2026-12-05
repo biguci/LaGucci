@@ -3,8 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "devDependencies": {"playwright-core": "1.65.2"},
   "scripts": {
     "preview": "python tools/preview.py",
-    "check": "python tools/validate.py"
+    "check": "python tools/validate.py",
+    "test:browser": "node tests/browser.mjs"
   }
 }

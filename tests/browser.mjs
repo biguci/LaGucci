@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import {chromium} from 'file:///E:/LaGucci/Tools/web-test/node_modules/playwright-core/index.mjs';
 import {makeZip} from '../public/assets/zip.js';
+const {chromium}=await import(process.env.LAGUCCI_PLAYWRIGHT_MODULE||'playwright-core');
 
 const base=process.env.LAGUCCI_TEST_URL||'http://127.0.0.1:4173/LaGucci/';
 await fs.mkdir('.qa',{recursive:true});
 const fixture=await makeZip([['Resources/1.64.1/test.bytes',new Blob(['LaGucci test bytes'])]]);
 await fs.writeFile('.qa/qa-pack.zip',new Uint8Array(await fixture.arrayBuffer()));
-const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+const browser=await chromium.launch({headless:true,...(process.env.LAGUCCI_BROWSER?{executablePath:process.env.LAGUCCI_BROWSER}:process.platform==='win32'?{channel:'msedge'}:{})});
 const context=await browser.newContext({viewport:{width:1440,height:1080},acceptDownloads:true});
 const page=await context.newPage(),errors=[],failed=[];
 page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failed.push(r.url()+':'+r.status());});
@@ -41,12 +41,14 @@ try{
   assert.equal(await page.locator('#editorError').isVisible(),false);
   const exportedEvent=page.waitForEvent('download');await page.locator('#exportBundle').click();const exported=await exportedEvent;await exported.saveAs('.qa/author-bundle.zip');
   await page.reload();await page.locator('#editorForm').waitFor();assert.match(await page.locator('#adminList').textContent(),/Pack QA Tiếng Việt/);
+  await page.getByRole('button',{name:/Pack QA Tiếng Việt/}).click();await page.locator('#exportBundle').click();assert.match(await page.locator('#toast').textContent(),/chọn lại/);
+  await page.locator('#zipFile').setInputFiles('.qa/qa-pack.zip');await page.waitForFunction(()=>document.querySelector('#zipInfo').textContent.includes('Đã chọn'));await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'admin mobile horizontal overflow');
   await page.screenshot({path:'.qa/admin-mobile.png',fullPage:true});
   // A static public page never sees the owner's local draft.
   await page.goto(base);await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('.pack-card').count(),2);
   const reducedContext=await browser.newContext({reducedMotion:'reduce'}),reduced=await reducedContext.newPage();await reduced.goto(base);await reduced.locator('.pack-card').first().waitFor();assert.equal(await reduced.locator('#motionToggle').getAttribute('aria-pressed'),'false');await reducedContext.close();
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,owner_draft_and_file_bundle:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
+  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
   await fs.writeFile('.qa/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }finally{await browser.close();}
