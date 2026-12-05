@@ -1,0 +1,43 @@
+LAGUCCI — KHO MOD SKIN
+
+Website tĩnh cho GitHub Pages, tài khoản biguci, repository LaGucci.
+Không cần npm, framework hoặc máy chủ riêng.
+
+NỘI DUNG BAN ĐẦU
+- Hai gói 20 skin R16: Máy mạnh và Máy yếu; mỗi gói có ZIP, .3105 và backup chung.
+- Camera của các file mẫu hiện có: +75%. Phiên bản nguồn game: 1.64.1.14.
+- Dữ liệu .3105 được đối chiếu với ZIP; chưa thử bước nhập trên iPhone.
+
+ĐĂNG PACK MỚI
+1. Mở trang Quản lý pack (admin.html).
+2. Thêm pack hoặc chỉnh sửa một pack. Điền tên, phiên bản, mô tả, cấu hình.
+3. Chọn ảnh bìa, ZIP/.3105 và backup từ máy, hoặc dán link tải có sẵn.
+4. Bấm Lưu vào bản nháp rồi Xuất bộ đăng GitHub (.zip).
+5. Giải nén ZIP. Vào repository biguci/LaGucci, Add file > Upload files.
+6. Kéo thư mục public trong bộ đăng vào GitHub; commit các thay đổi.
+7. Workflow Publish LaGucci kiểm tra file và tự cập nhật GitHub Pages.
+
+Trang quản lý không giữ tài khoản hoặc token GitHub. Bản nháp chỉ ở trình duyệt.
+File chọn từ máy chỉ ở phiên làm việc hiện tại: xuất bộ đăng trước khi đóng trang.
+Thay đổi chỉ lên website sau khi bạn cập nhật repository, không phải khi bấm Lưu.
+File lớn hơn 25 MB: đưa lên GitHub Releases rồi dán link vào bài đăng.
+Tài liệu: https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+
+CẤU TRÚC
+public/index.html        Trang danh sách, tìm kiếm, bộ lọc, chi tiết và tải pack.
+public/admin.html        Trình soạn bài đăng trên trình duyệt.
+public/data/packs.json   Danh sách và metadata pack.
+public/downloads/        File tải xuống được tham chiếu trong danh sách.
+public/assets/           Giao diện, ảnh và font đã đóng gói, không cần CDN.
+.github/workflows/pages.yml  Tự kiểm tra và triển khai Pages khi push main.
+
+CHẠY TRÊN MÁY
+python tools/preview.py
+Mở http://127.0.0.1:4173/LaGucci/
+Kiểm tra: python tools/validate.py
+
+BẬT GITHUB PAGES NẾU CHƯA CÓ
+Repository > Settings > Pages > Source: GitHub Actions.
+Tài liệu: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages
+
+Liên hệ trên website: https://t.me/sbtcbizxc

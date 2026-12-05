@@ -1,0 +1,52 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {chromium} from 'file:///E:/LaGucci/Tools/web-test/node_modules/playwright-core/index.mjs';
+import {makeZip} from '../public/assets/zip.js';
+
+const base=process.env.LAGUCCI_TEST_URL||'http://127.0.0.1:4173/LaGucci/';
+await fs.mkdir('.qa',{recursive:true});
+const fixture=await makeZip([['Resources/1.64.1/test.bytes',new Blob(['LaGucci test bytes'])]]);
+await fs.writeFile('.qa/qa-pack.zip',new Uint8Array(await fixture.arrayBuffer()));
+const browser=await chromium.launch({executablePath:'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',headless:true});
+const context=await browser.newContext({viewport:{width:1440,height:1080},acceptDownloads:true});
+const page=await context.newPage(),errors=[],failed=[];
+page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failed.push(r.url()+':'+r.status());});
+try{
+  await page.goto(base);await page.locator('.pack-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.pack-card').count(),2);
+  await page.getByRole('button',{name:'Máy mạnh',exact:true}).click();assert.equal(await page.locator('.pack-card').count(),1);
+  await page.getByRole('button',{name:'Máy yếu',exact:true}).click();assert.match(await page.locator('.pack-card h3').textContent(),/Máy yếu/);
+  await page.getByRole('button',{name:'Tất cả pack',exact:true}).click();
+  await page.locator('#search').fill('khong-co-pack-nay');assert.equal(await page.locator('.pack-card').count(),0);assert.equal(await page.locator('#emptyState').isVisible(),true);
+  await page.locator('#clearFilters').click();assert.equal(await page.locator('.pack-card').count(),2);
+  const manifest=await (await page.request.get(base+'data/packs.json')).json();
+  await page.locator('#search').fill(manifest.packs[0].skins[0].hero_name);assert.equal(await page.locator('.pack-card').count(),2);await page.locator('#search').fill('');
+  await page.locator('[data-pack-id]').first().click();assert.equal(await page.locator('#packDialog').isVisible(),true);
+  assert.equal(await page.locator('.download-option').count(),2);
+  const downloadEvent=page.waitForEvent('download');await page.getByRole('link',{name:'Tải .3105',exact:true}).click();const download=await downloadEvent;await download.saveAs('.qa/downloaded.3105');assert.match((await fs.readFile('.qa/downloaded.3105')).subarray(0,18).toString(),/^3105PATCH\0bplist00/);
+  await page.keyboard.press('Escape');assert.equal(await page.locator('#packDialog').isVisible(),false);
+  for(const [name,width,height]of [['desktop',1440,1080],['tablet',768,1024],['mobile',390,844],['small-mobile',360,740]]){
+    await page.setViewportSize({width,height});await page.screenshot({path:'.qa/'+name+'.png',fullPage:true});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' horizontal overflow');
+    await page.locator('[data-pack-id]').first().click();assert.ok(await page.locator('#packDialog').evaluate(el=>el.getBoundingClientRect().width<=innerWidth),'dialog overflow');await page.keyboard.press('Escape');
+  }
+  await page.locator('#motionToggle').click();assert.equal(await page.locator('#motionToggle').getAttribute('aria-pressed'),'false');await page.reload();await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('#motionToggle').getAttribute('aria-pressed'),'false');
+  assert.equal(await page.locator('img').evaluateAll(images=>images.filter(i=>!i.complete||!i.naturalWidth).length),0);
+  const unsafe=await page.evaluate(async()=>{const {safeURL}=await import('./assets/core.js');return safeURL('javascript:alert(1)');});assert.equal(unsafe,null);
+  await page.goto(base+'admin.html');await page.locator('#editorForm').waitFor();await page.locator('#newPack').click();
+  await page.locator('#title').fill('Pack QA Tiếng Việt');await page.locator('#packId').fill('qa-tieng-viet');await page.locator('#published').check();
+  await page.locator('#zipFile').setInputFiles('.qa/qa-pack.zip');await page.waitForFunction(()=>document.querySelector('#zipInfo').textContent.includes('Đã chọn'));
+  await page.locator('#skinRows').fill('Billow | Okarun | 59903');await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();
+  assert.equal(await page.locator('#editorError').isVisible(),false);
+  const exportedEvent=page.waitForEvent('download');await page.locator('#exportBundle').click();const exported=await exportedEvent;await exported.saveAs('.qa/author-bundle.zip');
+  await page.reload();await page.locator('#editorForm').waitFor();assert.match(await page.locator('#adminList').textContent(),/Pack QA Tiếng Việt/);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'admin mobile horizontal overflow');
+  await page.screenshot({path:'.qa/admin-mobile.png',fullPage:true});
+  // A static public page never sees the owner's local draft.
+  await page.goto(base);await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('.pack-card').count(),2);
+  const reducedContext=await browser.newContext({reducedMotion:'reduce'}),reduced=await reducedContext.newPage();await reduced.goto(base);await reduced.locator('.pack-card').first().waitFor();assert.equal(await reduced.locator('#motionToggle').getAttribute('aria-pressed'),'false');await reducedContext.close();
+  assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,owner_draft_and_file_bundle:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
+  await fs.writeFile('.qa/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
+}finally{await browser.close();}

@@ -1,0 +1,7 @@
+__pycache__/
+node_modules/
+.cache/
+.qa/
+*.log
+*.zip.tmp
+*.code-workspace
