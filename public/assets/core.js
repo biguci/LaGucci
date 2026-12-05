@@ -5,7 +5,7 @@ export function safeURL(value){
   if(typeof value!=='string'||!value.trim())return null;
   try{const url=new URL(value,document.baseURI);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}
 }
-export function bytes(value){const n=Number(value);if(!Number.isFinite(n)||n<0)return 'Chưa rõ dung lượng';return n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.ceil(n/1024)} KB`;}
+export function bytes(value){const n=Number(value);if(value==null||!Number.isFinite(n)||n<0)return 'Chưa rõ dung lượng';return n>=1048576?`${(n/1048576).toFixed(1)} MB`:`${Math.ceil(n/1024)} KB`;}
 export function dateLabel(value){const date=new Date(value+'T12:00:00');return Number.isNaN(date.valueOf())?'Chưa có ngày':date.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'});}
 export function validateData(data){
   if(data?.schemaVersion!==1||!Array.isArray(data.packs)||!data.site)throw Error('Danh sách pack chưa đúng định dạng.');

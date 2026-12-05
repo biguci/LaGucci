@@ -1,9 +1,11 @@
-import {$,node,safeURL,bytes,loadData,validateData,cover,toast,downloadBlob} from './core.js';
+import {$,node,safeURL,bytes,validateData,cover,toast,downloadBlob} from './core.js';
 import {makeZip} from './zip.js';
+import {GitHubAdmin,referencedFiles} from './github-admin.js';
 const KEY='lagucci-pack-studio-v1';let data=null,current=-1,dirty=false,pending=new Map(),missingFiles=new Set(),fileMeta={},objectURLs=new Map();
+let client=null,baseSha=null,publishing=false,watchId=0;
 const fields=['title','packId','subtitle','description','version','gameVersion','quality','skinCount','camera','date','theme','tags','coverImage','zipUrl','f3105Url','backupUrl','notes','skinRows','published','featured'];
 function status(message){$('draftStatus').textContent=message;}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({data,pendingPaths:[...new Set([...missingFiles,...pending.keys()])],saved:new Date().toISOString()}));status('Đã lưu bản nháp trên trình duyệt · chưa đăng lên website.');}catch{status('Không lưu được bản nháp trên trình duyệt. Hãy xuất bộ đăng để giữ dữ liệu.');}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({data,baseSha,pendingPaths:[...new Set([...missingFiles,...pending.keys()])],saved:new Date().toISOString()}));status('Đã lưu bản nháp trên trình duyệt · chưa đăng lên website.');}catch{status('Không lưu được bản nháp trên trình duyệt. Hãy tải bản sao nội dung để giữ dữ liệu.');}}
 function setDirty(){dirty=true;status('Bài đang sửa chưa được lưu. Bấm “Lưu vào bản nháp” trước khi xuất.');}
 function list(){
   const target=$('adminList');target.replaceChildren();
@@ -37,7 +39,7 @@ function saveCurrent(){
     const skins=$('skinRows').value.split('\n').filter(s=>s.trim()).map(line=>{const [hero,skin,id]=line.split('|').map(s=>s.trim());if(!hero||!/^\d+$/.test(id||''))throw Error('Danh sách skin cần dạng: Tướng | Tên skin | Skin ID.');return {...oldSkins.get(id),hero_name:hero,skin_name:skin||id,config_id:Number(id)};});
     const pack={...old,id,title:$('title').value.trim(),subtitle:$('subtitle').value.trim(),description:$('description').value.trim(),version:$('version').value.trim(),gameVersion:$('gameVersion').value.trim(),quality:$('quality').value,skinCount:Number($('skinCount').value),camera:Number($('camera').value),date:$('date').value,theme:$('theme').value,coverImage:image,tags:$('tags').value.split(',').map(s=>s.trim()).filter(Boolean),notes:$('notes').value.split('\n').map(s=>s.trim()).filter(Boolean),featured:$('featured').checked,published:$('published').checked,skins,files,
       backup:backupURL?{...fileMeta.backup,url:backupURL,...(fileMeta.backup?.url!==backupURL?{bytes:null,sha256:null}:{})}:null};
-    validateData({...data,packs:data.packs.map((p,i)=>i===current?pack:p)});data.packs[current]=pack;dirty=false;$('editorError').hidden=true;persist();list();return true;
+    validateData({...data,packs:data.packs.map((p,i)=>i===current?pack:p)});data.packs[current]=pack;dirty=false;$('editorError').hidden=true;$('editorTitle').textContent='Chỉnh sửa · '+pack.title;persist();list();return true;
   }catch(error){fail(error.message);return false;}
 }
 $('editorForm').onsubmit=event=>{event.preventDefault();if(saveCurrent())toast('Đã lưu vào bản nháp.');};
@@ -51,18 +53,18 @@ async function chooseBinary(slot,file){
   if(!file||current<0)return;
   const editing=current;
   if(!file.name.toLowerCase().endsWith(slot==='f3105'?'.3105':'.zip'))throw Error('File chưa đúng định dạng.');
-  if(file.size>25*1024*1024)throw Error('File lớn hơn 25 MB. Hãy đưa lên GitHub Releases rồi dán link tải để tránh giới hạn upload qua trình duyệt.');
-  if(slot==='f3105'){const head=new Uint8Array(await file.slice(0,10).arrayBuffer());if(new TextDecoder().decode(head)!=='3105PATCH\0')throw Error('File chưa có cấu trúc .3105 hợp lệ; không dùng ZIP chỉ đổi đuôi.');}
+  if(file.size>90*1024*1024)throw Error('Mỗi file ZIP / .3105 tối đa 90 MB.');
+  if(slot==='f3105'){const head=new Uint8Array(await file.slice(0,18).arrayBuffer());if(new TextDecoder().decode(head)!=='3105PATCH\0bplist00')throw Error('File chưa có cấu trúc .3105 hợp lệ; không dùng ZIP chỉ đổi đuôi.');}
   if(slot!=='f3105'){const head=new Uint8Array(await file.slice(0,4).arrayBuffer());if(head[0]!==80||head[1]!==75)throw Error('File chưa có cấu trúc ZIP.');}
   const raw=await file.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',raw)),b=>b.toString(16).padStart(2,'0')).join('');
   if(current!==editing)throw Error('Bài đang sửa đã thay đổi. Hãy chọn lại file cho đúng pack.');
-  let name=filename(file.name),url='downloads/'+name;
+  let name=digest.slice(0,12)+'-'+filename(file.name),url='downloads/'+name;
   if(data.packs.some(p=>(p.files||[]).some(f=>f.url===url&&f.sha256&&f.sha256!==digest))||(pending.has('public/'+url)&&pending.get('public/'+url).digest!==digest)){name=digest.slice(0,10)+'-'+name;url='downloads/'+name;}
   pending.set('public/'+url,{file,digest});fileMeta[slot]={url,bytes:file.size,sha256:digest};$(slot+'Url').value=url;$(slot+'Info').textContent=bytes(file.size)+' · Đã chọn trên máy, chưa đăng';setDirty();toast('Đã chọn '+file.name);}
 for(const slot of ['zip','f3105','backup'])$(slot+'File').onchange=async event=>{try{await chooseBinary(slot,event.target.files[0]);}catch(error){fail(error.message);}finally{event.target.value='';}};
 $('coverFile').onchange=async event=>{const file=event.target.files[0];try{if(!file)return;if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>5*1024*1024)throw Error('Chọn ảnh JPG, PNG, WebP hoặc GIF dưới 5 MB.');const name=Date.now()+'-'+filename(file.name),url='assets/user/'+name;pending.set('public/'+url,{file});objectURLs.set(url,URL.createObjectURL(file));$('coverImage').value=url;setDirty();preview();}catch(error){fail(error.message);}finally{event.target.value='';}};
 $('importData').onclick=()=>$('jsonFile').click();$('jsonFile').onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>2*1024*1024)throw Error('packs.json vượt 2 MB.');const imported=validateData(JSON.parse(await file.text()));data=imported;dirty=false;persist();select(data.packs.length?0:-1);toast('Đã nạp danh sách vào bản nháp.');}catch(error){toast(error.message);}finally{event.target.value='';}};
-$('resetDraft').onclick=async()=>{try{data=await loadData();dirty=false;pending.clear();missingFiles.clear();persist();select(data.packs.length?0:-1);toast('Đã lấy lại bản đang đăng.');}catch(error){toast(error.message);}};
+$('resetDraft').onclick=async()=>{try{if(!client)return;const remote=await client.loadCatalog();data=validateData(remote.data);baseSha=remote.sha;dirty=false;pending.clear();missingFiles.clear();persist();select(data.packs.length?0:-1);toast('Đã lấy lại bản đã đăng trên GitHub.');}catch(error){toast(error.message);}};
 $('exportData').onclick=()=>{if(!data||!saveCurrent())return;downloadBlob(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),'packs.json');};
 $('exportBundle').onclick=async()=>{if(!data||!saveCurrent())return;const b=$('exportBundle');b.disabled=true;try{
   const entries=[['public/data/packs.json',JSON.stringify(data,null,2)+'\n']],needed=new Set();
@@ -73,6 +75,53 @@ $('exportBundle').onclick=async()=>{if(!data||!saveCurrent())return;const b=$('e
   entries.push(['HUONG-DAN.txt','Giải nén bộ đăng. Tải thư mục public vào repository biguci/LaGucci và commit. File public/data/packs.json thay thế danh sách hiện tại. Chỉ file mới đã chọn trong phiên này được đóng gói; các link/file cũ được giữ nguyên.\n']);
   const blob=await makeZip(entries);downloadBlob(blob,'LaGucci-bo-dang-GitHub.zip');toast('Đã xuất bộ đăng. Website sẽ đổi sau khi bạn cập nhật GitHub.');
 }catch(error){toast(error.message);}finally{b.disabled=false;}};
-addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-async function boot(){try{data=await loadData();let restored=false;try{const draft=JSON.parse(localStorage.getItem(KEY));if(draft?.data){data=validateData(draft.data);missingFiles=new Set((draft.pendingPaths||[]).filter(p=>typeof p==='string'));restored=true;}}catch{}select(data.packs.length?0:-1);status(restored?'Đã khôi phục bản nháp trên trình duyệt · chưa đăng. Chọn lại file mới nếu đã đóng phiên trước.':'Đang xem danh sách hiện có. Thay đổi chỉ lưu vào bản nháp.');}catch(error){status(error.message);$('newPack').disabled=true;$('exportBundle').disabled=true;$('exportData').disabled=true;}}
-boot();
+addEventListener('beforeunload',event=>{if(dirty||publishing){event.preventDefault();event.returnValue='';}});
+function busy(enabled){
+  publishing=enabled;$('adminWorkspace').classList.toggle('publishing',enabled);
+  for(const control of document.querySelectorAll('#adminWorkspace button,#adminWorkspace input,#adminWorkspace select,#adminWorkspace textarea')){
+    if(enabled){control.dataset.prePublishDisabled=String(control.disabled);control.disabled=true;}
+    else{control.disabled=control.dataset.prePublishDisabled==='true';delete control.dataset.prePublishDisabled;}
+  }
+}
+async function watchPublication(result){
+  const id=++watchId;
+  for(let attempt=0;attempt<40;attempt++){
+    if(id!==watchId)return;
+    try{const response=await fetch('data/packs.json?v='+result.commit+'&t='+Date.now(),{cache:'no-store'});if(response.ok&&(await response.json()).publication?.id===result.publicationId){$('publishStatus').textContent='Website đã cập nhật. Ảnh bìa và link tải mới đã sẵn sàng.';$('publishStatus').classList.add('publish-result');toast('Website đã cập nhật thành công.');return;}}catch{}
+    await new Promise(resolve=>setTimeout(resolve,6000));
+  }
+  if(id===watchId)$('publishStatus').textContent='GitHub đã nhận bản cập nhật. Pages chưa xác nhận hoàn tất; mở Tiến trình cập nhật để theo dõi.';
+}
+$('adminLoginForm').onsubmit=async event=>{
+  event.preventDefault();const button=$('adminLoginButton'),secret=$('adminToken').value.trim();$('adminToken').value='';button.disabled=true;button.textContent='Đang xác thực…';$('loginError').hidden=true;
+  let candidate;
+  try{
+    candidate=new GitHubAdmin(secret);const result=await candidate.authenticate();data=validateData(result.data);baseSha=result.sha;client=candidate;
+    let restored=false,stale=false;
+    try{const draft=JSON.parse(localStorage.getItem(KEY));if(draft?.data&&draft.baseSha===baseSha){data=validateData(draft.data);missingFiles=new Set((draft.pendingPaths||[]).filter(p=>typeof p==='string'));restored=true;}else if(draft?.data)stale=true;}catch{}
+    $('loginGate').hidden=true;$('adminWorkspace').hidden=false;$('adminIdentity').textContent=result.user.login;select(data.packs.length?0:-1);
+    status(restored?'Đã khôi phục bản nháp. Chọn lại file mới nếu đã đóng phiên trước.':stale?'Đã tải danh sách mới nhất. Bản nháp cũ chưa được áp dụng vì khác phiên bản trên GitHub.':'Đã đăng nhập. Chọn file và bấm Đăng lên website khi sẵn sàng.');
+  }catch(error){candidate?.logout();client=null;$('loginError').textContent=error.message;$('loginError').hidden=false;}
+  finally{button.disabled=false;button.textContent='Đăng nhập';}
+};
+$('adminLogout').onclick=()=>{
+  if(publishing)return;if(data)persist();client?.logout();client=null;baseSha=null;data=null;current=-1;dirty=false;pending.clear();missingFiles.clear();watchId++;
+  for(const url of objectURLs.values())URL.revokeObjectURL(url);objectURLs.clear();$('adminWorkspace').hidden=true;$('loginGate').hidden=false;$('adminToken').value='';$('loginError').hidden=true;$('adminToken').focus();toast('Đã đăng xuất quản trị.');
+};
+$('publishDirect').onclick=async()=>{
+  if(publishing||!client||!data||!saveCurrent())return;
+  let needed;try{needed=referencedFiles(data);}catch(error){toast(error.message);return;}
+  const lost=[...needed].filter(p=>missingFiles.has(p)&&!pending.has(p));
+  if(lost.length){toast('Hãy chọn lại file chưa đăng: '+lost.map(p=>p.split('/').pop()).join(', '));return;}
+  busy(true);watchId++;$('publishProgress').hidden=false;$('publishProgress').value=0;$('publishedCommit').hidden=true;$('publishStatus').classList.remove('publish-result');$('publishStatus').textContent='Đang kiểm tra phiên bản danh sách trên GitHub…';
+  try{
+    const result=await client.publish(validateData(data),pending,baseSha,step=>{
+      $('publishProgress').value=step.phase==='commit'?90:Math.round(10+step.completed/Math.max(step.total,1)*75);
+      $('publishStatus').textContent=step.phase==='commit'?'Đang đăng bài và liên kết file…':`${step.phase==='uploaded'?'Đã tải':'Đang tải'} ${step.name} · ${step.completed}/${step.total} file`;
+    });
+    data=result.data;baseSha=result.sha;pending.clear();missingFiles.clear();dirty=false;persist();status('Đã đăng bản cập nhật lên GitHub. Website đang được triển khai.');
+    for(const slot of ['zip','f3105','backup'])if($(slot+'Url').value)$(slot+'Info').textContent=(fileMeta[slot]?.bytes?bytes(fileMeta[slot].bytes)+' · ':'')+'Đã đăng lên GitHub';
+    $('publishProgress').value=100;$('publishStatus').textContent='Đã đăng lên GitHub. Website đang được cập nhật…';$('publishedCommit').href=result.url;$('publishedCommit').hidden=false;toast('Đã đăng thành công. GitHub Pages đang cập nhật website.');watchPublication(result);
+  }catch(error){$('publishStatus').textContent='Chưa đăng được: '+error.message;toast(error.message);}
+  finally{busy(false);}
+};

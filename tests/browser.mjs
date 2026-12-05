@@ -11,7 +11,7 @@ await fs.writeFile('.qa/qa-pack.zip',new Uint8Array(await fixture.arrayBuffer())
 const browser=await chromium.launch({headless:true,...(process.env.LAGUCCI_BROWSER?{executablePath:process.env.LAGUCCI_BROWSER}:process.platform==='win32'?{channel:'msedge'}:{})});
 const context=await browser.newContext({viewport:{width:1440,height:1080},acceptDownloads:true});
 const page=await context.newPage(),errors=[],failed=[];
-page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)failed.push(r.url()+':'+r.status());});
+page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400&&!r.url().startsWith('https://api.github.com/'))failed.push(r.url()+':'+r.status());});
 try{
   await page.goto(base);await page.locator('.pack-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('.pack-card').count(),2);
@@ -34,13 +34,31 @@ try{
   await page.locator('#motionToggle').click();assert.equal(await page.locator('#motionToggle').getAttribute('aria-pressed'),'false');await page.reload();await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('#motionToggle').getAttribute('aria-pressed'),'false');
   assert.equal(await page.locator('img').evaluateAll(images=>images.filter(i=>!i.complete||!i.naturalWidth).length),0);
   const unsafe=await page.evaluate(async()=>{const {safeURL}=await import('./assets/core.js');return safeURL('javascript:alert(1)');});assert.equal(unsafe,null);
-  await page.goto(base+'admin.html');await page.locator('#editorForm').waitFor();await page.locator('#newPack').click();
+  // The catalog/editor test uses an isolated GitHub fixture; real API publication
+  // is verified separately on a QA branch with the owner's authorized credential.
+  const adminToken='browser_fixture_admin_token_only';
+  await page.route('https://api.github.com/**',async route=>{
+    const request=route.request(),url=new URL(request.url());let data;
+    const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
+    if(request.method()==='OPTIONS')return route.fulfill({status:204,headers});
+    if(request.headers().authorization!=='Bearer '+adminToken)return route.fulfill({status:401,headers,json:{message:'Bad credentials'}});
+    if(url.pathname==='/user')data={login:'biguci'};
+    else if(url.pathname==='/repos/biguci/LaGucci')data={full_name:'biguci/LaGucci',permissions:{push:true}};
+    else if(url.pathname.endsWith('/git/blobs'))data={sha:'empty-blob'};
+    else if(url.pathname.includes('/git/ref/heads/'))data={object:{sha:'fixture-head'}};
+    else if(url.pathname.includes('/contents/'))data={sha:'fixture-catalog',encoding:'base64',content:Buffer.from(JSON.stringify(manifest)).toString('base64')};
+    else throw Error('Unexpected fixture request '+url.pathname);
+    return route.fulfill({status:200,headers,json:data});
+  });
+  async function login(){await page.locator('#adminToken').fill(adminToken);await page.locator('#adminLoginButton').click();await page.waitForFunction(()=>!document.querySelector('#adminWorkspace').hidden||!document.querySelector('#loginError').hidden);assert.equal(await page.locator('#loginError').isVisible(),false,await page.locator('#loginError').textContent());}
+  await page.goto(base+'admin.html');assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await page.locator('#adminToken').fill('invalid_token_for_fixture_only');await page.locator('#adminLoginButton').click();await page.locator('#loginError').waitFor();assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await login();await page.locator('#newPack').click();
   await page.locator('#title').fill('Pack QA Tiếng Việt');await page.locator('#packId').fill('qa-tieng-viet');await page.locator('#published').check();
   await page.locator('#zipFile').setInputFiles('.qa/qa-pack.zip');await page.waitForFunction(()=>document.querySelector('#zipInfo').textContent.includes('Đã chọn'));
-  await page.locator('#skinRows').fill('Billow | Okarun | 59903');await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();
+  await page.locator('#skinRows').fill('Billow | Okarun | 59903');await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();await page.locator('.draft-backup summary').click();
   assert.equal(await page.locator('#editorError').isVisible(),false);
   const exportedEvent=page.waitForEvent('download');await page.locator('#exportBundle').click();const exported=await exportedEvent;await exported.saveAs('.qa/author-bundle.zip');
-  await page.reload();await page.locator('#editorForm').waitFor();assert.match(await page.locator('#adminList').textContent(),/Pack QA Tiếng Việt/);
+  assert.equal(await page.evaluate(t=>JSON.stringify(localStorage).includes(t),adminToken),false);
+  await page.reload();assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await login();assert.match(await page.locator('#adminList').textContent(),/Pack QA Tiếng Việt/);await page.locator('.draft-backup summary').click();
   await page.getByRole('button',{name:/Pack QA Tiếng Việt/}).click();await page.locator('#exportBundle').click();assert.match(await page.locator('#toast').textContent(),/chọn lại/);
   await page.locator('#zipFile').setInputFiles('.qa/qa-pack.zip');await page.waitForFunction(()=>document.querySelector('#zipInfo').textContent.includes('Đã chọn'));await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'admin mobile horizontal overflow');
@@ -49,6 +67,6 @@ try{
   await page.goto(base);await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('.pack-card').count(),2);
   const reducedContext=await browser.newContext({reducedMotion:'reduce'}),reduced=await reducedContext.newPage();await reduced.goto(base);await reduced.locator('.pack-card').first().waitFor();assert.equal(await reduced.locator('#motionToggle').getAttribute('aria-pressed'),'false');await reducedContext.close();
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
+  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,admin_auth_fixture_gate:true,token_not_stored:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
   await fs.writeFile('.qa/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }finally{await browser.close();}
