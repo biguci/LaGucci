@@ -44,7 +44,7 @@ $('clearFilters').onclick=()=>{query='';$('search').value='';document.querySelec
 addEventListener('keydown',event=>{if(event.key==='/'&&!dialog.open&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){event.preventDefault();$('search').focus();}});
 async function boot(){
   $('loadError').hidden=true;$('packGrid').setAttribute('aria-busy','true');
-  try{data=await loadData();render();const telegram=safeURL(data.site.telegram);if(telegram)for(const id of ['headerTelegram','guideTelegram','footerTelegram'])$(id).href=telegram;const selected=data.packs.find(p=>p.id===new URL(location.href).searchParams.get('pack')&&p.published!==false);if(selected)openPack(selected);}
+  try{data=await loadData();render();const newest=data.packs.filter(p=>p.published!==false).sort((a,b)=>String(b.date).localeCompare(a.date))[0];if(newest)document.querySelector('.new-badge').textContent='BẢN '+newest.version;const telegram=safeURL(data.site.telegram);if(telegram)for(const id of ['headerTelegram','guideTelegram','footerTelegram'])$(id).href=telegram;const selected=data.packs.find(p=>p.id===new URL(location.href).searchParams.get('pack')&&p.published!==false);if(selected)openPack(selected);}
   catch(error){$('packGrid').replaceChildren();$('packGrid').setAttribute('aria-busy','false');$('packCount').textContent='Chưa tải được';$('loadError').hidden=false;$('loadErrorMessage').textContent=error.message;}
 }
 $('retryLoad').onclick=boot;$('year').textContent=String(new Date().getFullYear());snow();boot();

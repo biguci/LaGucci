@@ -1,9 +1,9 @@
 import {$,node,safeURL,bytes,loadData,validateData,cover,toast,downloadBlob} from './core.js';
 import {makeZip} from './zip.js';
-const KEY='lagucci-pack-studio-v1';let data=null,current=-1,dirty=false,pending=new Map(),fileMeta={},objectURLs=new Map();
+const KEY='lagucci-pack-studio-v1';let data=null,current=-1,dirty=false,pending=new Map(),missingFiles=new Set(),fileMeta={},objectURLs=new Map();
 const fields=['title','packId','subtitle','description','version','gameVersion','quality','skinCount','camera','date','theme','tags','coverImage','zipUrl','f3105Url','backupUrl','notes','skinRows','published','featured'];
 function status(message){$('draftStatus').textContent=message;}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({data,saved:new Date().toISOString()}));status('Đã lưu bản nháp trên trình duyệt · chưa đăng lên website.');}catch{status('Không lưu được bản nháp trên trình duyệt. Hãy xuất bộ đăng để giữ dữ liệu.');}}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({data,pendingPaths:[...new Set([...missingFiles,...pending.keys()])],saved:new Date().toISOString()}));status('Đã lưu bản nháp trên trình duyệt · chưa đăng lên website.');}catch{status('Không lưu được bản nháp trên trình duyệt. Hãy xuất bộ đăng để giữ dữ liệu.');}}
 function setDirty(){dirty=true;status('Bài đang sửa chưa được lưu. Bấm “Lưu vào bản nháp” trước khi xuất.');}
 function list(){
   const target=$('adminList');target.replaceChildren();
@@ -62,15 +62,17 @@ async function chooseBinary(slot,file){
 for(const slot of ['zip','f3105','backup'])$(slot+'File').onchange=async event=>{try{await chooseBinary(slot,event.target.files[0]);}catch(error){fail(error.message);}finally{event.target.value='';}};
 $('coverFile').onchange=async event=>{const file=event.target.files[0];try{if(!file)return;if(!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)||file.size>5*1024*1024)throw Error('Chọn ảnh JPG, PNG, WebP hoặc GIF dưới 5 MB.');const name=Date.now()+'-'+filename(file.name),url='assets/user/'+name;pending.set('public/'+url,{file});objectURLs.set(url,URL.createObjectURL(file));$('coverImage').value=url;setDirty();preview();}catch(error){fail(error.message);}finally{event.target.value='';}};
 $('importData').onclick=()=>$('jsonFile').click();$('jsonFile').onchange=async event=>{try{const file=event.target.files[0];if(!file)return;if(file.size>2*1024*1024)throw Error('packs.json vượt 2 MB.');const imported=validateData(JSON.parse(await file.text()));data=imported;dirty=false;persist();select(data.packs.length?0:-1);toast('Đã nạp danh sách vào bản nháp.');}catch(error){toast(error.message);}finally{event.target.value='';}};
-$('resetDraft').onclick=async()=>{try{data=await loadData();dirty=false;pending.clear();persist();select(data.packs.length?0:-1);toast('Đã lấy lại bản đang đăng.');}catch(error){toast(error.message);}};
+$('resetDraft').onclick=async()=>{try{data=await loadData();dirty=false;pending.clear();missingFiles.clear();persist();select(data.packs.length?0:-1);toast('Đã lấy lại bản đang đăng.');}catch(error){toast(error.message);}};
 $('exportData').onclick=()=>{if(!data||!saveCurrent())return;downloadBlob(new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'}),'packs.json');};
 $('exportBundle').onclick=async()=>{if(!data||!saveCurrent())return;const b=$('exportBundle');b.disabled=true;try{
   const entries=[['public/data/packs.json',JSON.stringify(data,null,2)+'\n']],needed=new Set();
   for(const p of data.packs){for(const f of p.files||[])needed.add('public/'+f.url);if(p.backup?.url)needed.add('public/'+p.backup.url);if(p.coverImage)needed.add('public/'+p.coverImage);}
+  const lost=[...needed].filter(p=>missingFiles.has(p)&&!pending.has(p));
+  if(lost.length)throw Error('Hãy chọn lại các file mới đã mất sau khi đóng trang: '+lost.map(p=>p.split('/').pop()).join(', '));
   for(const [path,item]of pending)if(needed.has(path))entries.push([path,item.file]);
   entries.push(['HUONG-DAN.txt','Giải nén bộ đăng. Tải thư mục public vào repository biguci/LaGucci và commit. File public/data/packs.json thay thế danh sách hiện tại. Chỉ file mới đã chọn trong phiên này được đóng gói; các link/file cũ được giữ nguyên.\n']);
   const blob=await makeZip(entries);downloadBlob(blob,'LaGucci-bo-dang-GitHub.zip');toast('Đã xuất bộ đăng. Website sẽ đổi sau khi bạn cập nhật GitHub.');
 }catch(error){toast(error.message);}finally{b.disabled=false;}};
 addEventListener('beforeunload',event=>{if(dirty){event.preventDefault();event.returnValue='';}});
-async function boot(){try{data=await loadData();let restored=false;try{const draft=JSON.parse(localStorage.getItem(KEY));if(draft?.data){data=validateData(draft.data);restored=true;}}catch{}select(data.packs.length?0:-1);status(restored?'Đã khôi phục bản nháp trên trình duyệt · chưa đăng.':'Đang xem danh sách hiện có. Thay đổi chỉ lưu vào bản nháp.');}catch(error){status(error.message);$('newPack').disabled=true;$('exportBundle').disabled=true;$('exportData').disabled=true;}}
+async function boot(){try{data=await loadData();let restored=false;try{const draft=JSON.parse(localStorage.getItem(KEY));if(draft?.data){data=validateData(draft.data);missingFiles=new Set((draft.pendingPaths||[]).filter(p=>typeof p==='string'));restored=true;}}catch{}select(data.packs.length?0:-1);status(restored?'Đã khôi phục bản nháp trên trình duyệt · chưa đăng. Chọn lại file mới nếu đã đóng phiên trước.':'Đang xem danh sách hiện có. Thay đổi chỉ lưu vào bản nháp.');}catch(error){status(error.message);$('newPack').disabled=true;$('exportBundle').disabled=true;$('exportData').disabled=true;}}
 boot();
