@@ -1,0 +1,12 @@
+{
+  "request_id": "a6f825c8-d909-409c-bc78-31ac43d46589",
+  "operation": "generate",
+  "provider": "cloudflare",
+  "resolution": "1K",
+  "model": "@cf/black-forest-labs/flux-2-klein-4b",
+  "size": "16:9",
+  "created_at": "2026-12-06T06:50:31.624035+00:00",
+  "api_called": true,
+  "reference_count": 1,
+  "status": "generating"
+}
