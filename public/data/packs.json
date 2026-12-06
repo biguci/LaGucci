@@ -352,11 +352,52 @@
         "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
       },
       "coverImage": ""
+    },
+    {
+      "id": "pack-moi",
+      "title": "Pack 25 Skin / UPDATE NEW / CAM XA",
+      "subtitle": "Bộ sưu tập AOV từ LaGucc",
+      "description": "Toro: Tử Lôi Thần Ngưu\nKrixi: PHÙ THỦY THỜI KHÔNG\nZephys: KỶ NGUYÊN HỔ PHÁCH\nGildur: JIJI\nViolet: ECHO\nTriệu Vân: Minh Chung Long Đế\nMurad: TUYỆT THẾ THẦN BINH\nHayate: THỨ NGUYÊN VỆ THẦN\nValhein: THỨ NGUYÊN VỆ THẦN\nNakroth: LEVI TITAN\nYena: TRẤN YÊU THẦN LỘC\nRyoma: Maple Frost\nTulen: THIÊN CƠ BẠCH TRẠCH\nEland'orr: MỘNG GIỚI THẦN CHỦ\nLiliana: MA PHÁP TỐI THƯỢNG\nVeres: LƯU LY LONG MẪU\nCapheny: Harley Quinn\nAoi: Đại chiến đỉnh cao\nAya: CÔNG CHÚA CẦU VỒNG\nYue: HỒ ĐỘN THẦN MA\nErin: Huyễn Ảnh Mị Điệp\nEdras: XÍCH HỎA HUYỀN SƯƠNG\nGoverra: SWAMPSEER\nBolt Baron: VELDORA TEMPEST\nBillow: THIÊN TƯỚNG - ĐỘ ẢCH",
+      "version": "R17",
+      "gameVersion": "1.64.1.14",
+      "quality": "high",
+      "skinCount": 25,
+      "camera": 75,
+      "date": "2026-12-06",
+      "theme": "blue",
+      "published": false,
+      "featured": false,
+      "tags": [
+        "AOV",
+        "iOS"
+      ],
+      "notes": [],
+      "skins": [],
+      "files": [
+        {
+          "url": "downloads/9dc9c21b7d79-LaGucci_25_tuong_JoyKill_Cam75_MayManh.zip",
+          "bytes": 6163213,
+          "sha256": "9dc9c21b7d79218449761a403a0fa041757d1513320253370dd0823729061d3d",
+          "format": "zip"
+        },
+        {
+          "url": "downloads/f5cda6c2a5f5-LaGucci_25_tuong_JoyKill_Cam80_MayManh.3105",
+          "bytes": 14303091,
+          "sha256": "f5cda6c2a5f5e54a76d813e5116bd33c327d054579a4e275690794cc3be79c70",
+          "format": "3105"
+        }
+      ],
+      "coverImage": "assets/user/1796537402173-eac25245-9e50-46c4-93ce-5f7c4a77053c.png",
+      "backup": {
+        "url": "downloads/02e46a5900c9-LaGucci_25_tuong_JoyKill_Cam80-backup.zip",
+        "bytes": 5902312,
+        "sha256": "02e46a5900c999ea35f695876bbd6c979e28a28e3627acf742141008c5f5d1ff"
+      }
     }
   ],
   "publication": {
-    "id": "1f616200-5322-4185-80c6-1aba5e92961e",
-    "at": "2026-12-06T05:59:06.456Z",
+    "id": "d087b56b-4173-4b59-b3e4-75b2e997bd53",
+    "at": "2026-12-06T06:10:33.496Z",
     "by": "biguci"
   }
 }
