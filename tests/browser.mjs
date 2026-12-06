@@ -16,8 +16,8 @@ page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.statu
 try{
   await page.goto(base);await page.locator('.pack-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
   assert.equal(await page.locator('.pack-card').count(),2);
-  await page.getByRole('button',{name:'Máy mạnh',exact:true}).click();assert.equal(await page.locator('.pack-card').count(),1);
-  await page.getByRole('button',{name:'Máy yếu',exact:true}).click();assert.match(await page.locator('.pack-card h3').textContent(),/Máy yếu/);
+  await page.getByRole('button',{name:'ZIP',exact:true}).click();assert.equal(await page.locator('.pack-card').count(),2);
+  await page.getByRole('button',{name:'.3105',exact:true}).click();assert.equal(await page.locator('.pack-card').count(),2);
   await page.getByRole('button',{name:'Tất cả pack',exact:true}).click();
   await page.locator('#search').fill('khong-co-pack-nay');assert.equal(await page.locator('.pack-card').count(),0);assert.equal(await page.locator('#emptyState').isVisible(),true);
   await page.locator('#clearFilters').click();assert.equal(await page.locator('.pack-card').count(),2);
@@ -25,6 +25,7 @@ try{
   await page.locator('#search').fill(manifest.packs[0].skins[0].hero_name);assert.equal(await page.locator('.pack-card').count(),2);await page.locator('#search').fill('');
   await page.locator('[data-pack-id]').first().click();assert.equal(await page.locator('#packDialog').isVisible(),true);
   assert.equal(await page.locator('.download-option').count(),2);
+  assert.equal(await page.locator('.backup-link').count(),0);
   const downloadEvent=page.waitForEvent('download');await page.getByRole('link',{name:'Tải .3105',exact:true}).click();const download=await downloadEvent;await download.saveAs('.qa/downloaded.3105');assert.match((await fs.readFile('.qa/downloaded.3105')).subarray(0,18).toString(),/^3105PATCH\0bplist00/);
   await page.keyboard.press('Escape');assert.equal(await page.locator('#packDialog').isVisible(),false);
   for(const [name,width,height]of [['desktop',1440,1080],['tablet',768,1024],['mobile',390,844],['small-mobile',360,740]]){
@@ -63,13 +64,14 @@ try{
   await page.locator('#aiLayout').selectOption('portrait');assert.equal(await page.locator('#aiSkinPicker input:checked').count(),1);
   await page.locator('#aiSkinList').fill('Billow | Okarun | 59903\nNakroth — Killua (15012)\n[HOK] Edras: Vấn Tâm Kiếm');await page.locator('#aiLayout').selectOption('hotpick');await page.locator('#aiGame').selectOption('AOV + HOK');await page.locator('#aiCountAuto').uncheck();await page.locator('#aiCount').fill('120');
   const generated=await page.locator('#aiPromptOutput').inputValue();assert.match(generated,/120 SKIN/);assert.match(generated,/HOT PICK/);assert.match(generated,/LaGucci/);assert.match(generated,/Vấn Tâm Kiếm/);assert.ok(!generated.includes(adminToken));
-  await page.locator('#generateAICover').click();await page.locator('#aiGeneratedResult').waitFor();await page.locator('#useGeneratedCover').click();assert.match(await page.locator('#coverImage').inputValue(),/LaGucci-AI-.*\.webp/);assert.equal(imageJob.operation,'generate');
+  assert.equal(await page.locator('#aiProvider').inputValue(),'cloudflare');await page.locator('#generateAICover').click();await page.locator('#aiGeneratedResult').waitFor();await page.locator('#useGeneratedCover').click();assert.match(await page.locator('#coverImage').inputValue(),/LaGucci-AI-.*\.webp/);assert.equal(imageJob.operation,'generate');assert.equal(imageJob.provider,'cloudflare');
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__coverPromptCopied=text;}}}));await page.locator('#copyCoverPrompt').click();assert.equal(await page.evaluate(()=>window.__coverPromptCopied),generated);
   const promptDownloadEvent=page.waitForEvent('download');await page.locator('#downloadCoverPrompt').click();const promptDownload=await promptDownloadEvent;await promptDownload.saveAs('.qa/cover-prompt.txt');assert.equal(await fs.readFile('.qa/cover-prompt.txt','utf8'),generated);
   const coverChooser=page.waitForEvent('filechooser');await page.locator('#chooseAICover').click();await (await coverChooser).setFiles('public/assets/airi.jpg');assert.match(await page.locator('#coverImage').inputValue(),/^assets\/user\//);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'AI prompt mobile overflow');await page.locator('#coverAIStudio').screenshot({path:'.qa/cover-studio-mobile.png'});
   await page.waitForFunction(()=>localStorage.getItem('lagucci-cover-prompts-v1')?.includes('120'));await page.locator('#adminList button').nth(1).click();await page.locator('#adminList button').first().click();assert.match(await page.locator('#aiPromptOutput').inputValue(),/120 SKIN/);
   await page.locator('#newPack').click();
+  assert.equal(await page.locator('#published').isChecked(),true);assert.match(await page.locator('#visibilityNotice').textContent(),/hiển thị công khai/);assert.equal(await page.locator('#backupFile').isVisible(),false);
   await page.locator('#title').fill('Pack QA Tiếng Việt');await page.locator('#packId').fill('qa-tieng-viet');await page.locator('#published').check();
   await page.locator('#zipFile').setInputFiles('.qa/qa-pack.zip');await page.waitForFunction(()=>document.querySelector('#zipInfo').textContent.includes('Đã chọn'));
   await page.locator('#skinRows').fill('Billow | Okarun | 59903');await page.getByRole('button',{name:'Lưu vào bản nháp',exact:true}).click();await page.locator('.draft-backup summary').click();

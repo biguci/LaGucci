@@ -1,13 +1,13 @@
 const REPO='/repos/biguci/LaGucci',WORKFLOW='generate-cover.yml',RESULTS='codex/lagucci-ai-results';
 export class ImageJobs{
   constructor(client){this.client=client;}
-  async start(prompt,resolution='1K',operation='generate'){
-    if(!['generate','check'].includes(operation)||!['1K','2K'].includes(resolution))throw Error('Thiết lập ảnh chưa hợp lệ.');
+  async start(prompt,resolution='1K',operation='generate',provider='cloudflare'){
+    if(!['generate','check'].includes(operation)||!['1K','2K'].includes(resolution)||!['cloudflare','gemini'].includes(provider))throw Error('Thiết lập ảnh chưa hợp lệ.');
     if(operation==='generate'&&(new TextEncoder().encode(prompt).length>48000||prompt.length<20))throw Error('Prompt quá ngắn hoặc vượt 48.000 byte. Hãy rút gọn danh sách tham chiếu.');
     await this.client.request(REPO+'/actions/workflows/'+WORKFLOW);
     const id=crypto.randomUUID();
-    const job={id,operation,resolution,createdAt:new Date().toISOString()};
-    try{await this.client.request(REPO+'/actions/workflows/'+WORKFLOW+'/dispatches',{method:'POST',body:{ref:'main',inputs:{request_id:id,prompt:operation==='check'?'':prompt,resolution,operation}}});}
+    const job={id,operation,resolution,provider,createdAt:new Date().toISOString()};
+    try{await this.client.request(REPO+'/actions/workflows/'+WORKFLOW+'/dispatches',{method:'POST',body:{ref:'main',inputs:{request_id:id,prompt:operation==='check'?'':prompt,resolution,operation,provider}}});}
     catch(error){if(!error.status||error.status>=500)error.pendingJob=job;throw error;}
     return job;
   }

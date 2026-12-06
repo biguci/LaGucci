@@ -33,7 +33,7 @@ export class GitHubAdmin{
     const response=await this.#fetch(API+path,{method,headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+this.#token,'X-GitHub-Api-Version':'2026-03-10',...(body?{'Content-Type':'application/json'}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(300000),redirect:'error'});
     if(!response.ok){
       if(response.status===401)throw new GitHubError('Token không hợp lệ hoặc đã hết hạn. Hãy đăng nhập lại.',401);
-      if(response.status===403)throw new GitHubError(response.headers.get('x-ratelimit-remaining')==='0'?'GitHub đang giới hạn lượt gọi. Hãy thử lại sau.':path.includes('/actions/')?'Tạo ảnh cần quyền Actions: Read and write trong token GitHub.':'Token chưa có quyền ghi Contents vào repository LaGucci.',403);
+      if(response.status===403)throw new GitHubError(response.headers.get('x-ratelimit-remaining')==='0'?'GitHub đang giới hạn lượt gọi. Hãy thử lại sau.':path.includes('/actions/')?'Tác vụ này cần quyền Actions: Read and write trong token GitHub.':'Token chưa có quyền ghi Contents vào repository LaGucci.',403);
       if(response.status===404)throw new GitHubError('Token chưa được cấp quyền truy cập repository biguci/LaGucci.',404);
       if([409,422].includes(response.status))throw new GitHubError('Repository đã thay đổi hoặc GitHub từ chối bản cập nhật. Tải lại danh sách đã đăng trước khi thử tiếp.',response.status);
       throw new GitHubError('GitHub chưa xử lý được yêu cầu (HTTP '+response.status+').',response.status);

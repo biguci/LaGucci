@@ -1,10 +1,10 @@
 import {$,node,fold,safeURL,bytes,dateLabel,loadData,cover,toast,snow} from './core.js';
-let data=null,quality='all',query='',sort='featured',lastTrigger=null;
+let data=null,format='all',query='',sort='featured',lastTrigger=null;
 const dialog=$('packDialog');
 function link(text,url,cls){const el=node('a',cls,text);el.href=safeURL(url)||'#';return el;}
 function render(){
   if(!data)return;
-  const all=data.packs.filter(p=>p.published!==false),list=all.filter(p=>(quality==='all'||p.quality===quality)&&fold([p.title,p.description,p.subtitle,p.version,p.gameVersion,...(p.tags||[]),...(p.skins||[]).map(s=>`${s.hero_name||''} ${s.skin_name||''} ${s.hero_id} ${s.config_id}`)].join(' ')).includes(fold(query)));
+  const all=data.packs.filter(p=>p.published!==false),list=all.filter(p=>(format==='all'||p.files.some(file=>file.format===format))&&fold([p.title,p.description,p.subtitle,p.version,p.gameVersion,...(p.tags||[]),...(p.skins||[]).map(s=>`${s.hero_name||''} ${s.skin_name||''} ${s.hero_id} ${s.config_id}`)].join(' ')).includes(fold(query)));
   list.sort((a,b)=>sort==='name'?a.title.localeCompare(b.title,'vi'):sort==='skins'?(b.skinCount-a.skinCount):sort==='newest'?String(b.date).localeCompare(a.date):Number(Boolean(b.featured))-Number(Boolean(a.featured))||String(b.date).localeCompare(a.date));
   const grid=$('packGrid');grid.replaceChildren();grid.setAttribute('aria-busy','false');
   $('packCount').textContent=`${list.length} / ${all.length} pack`;$('emptyState').hidden=list.length>0;
@@ -20,7 +20,7 @@ function render(){
 }
 function openPack(pack){
   const content=$('dialogContent');content.replaceChildren();const title=node('h2','dialog-title',pack.title);title.id='dialogTitle';
-  const chips=node('div','detail-chips');for(const text of [`${pack.skinCount} skin`,pack.quality==='high'?'Máy mạnh':'Máy yếu',`AOV ${pack.gameVersion}`,`Camera +${pack.camera}%`])chips.append(node('span','',text));
+  const chips=node('div','detail-chips');for(const text of [`${pack.skinCount} skin`,'ZIP / .3105',`AOV ${pack.gameVersion}`,`Camera +${pack.camera}%`])chips.append(node('span','',text));
   content.append(cover(pack),title,node('p','dialog-subtitle',pack.description),chips);
   const downloads=node('div','download-options');
   for(const file of pack.files){
@@ -30,7 +30,7 @@ function openPack(pack){
     downloads.append(option);
   }
   content.append(downloads);
-  if(pack.backup&&safeURL(pack.backup.url)){const backup=node('div','backup-link'),anchor=link('Tải backup chung',pack.backup.url,'');anchor.download='';backup.append(anchor,node('span','',bytes(pack.backup.bytes)));content.append(backup);}
+
   const notes=node('ul','pack-notes');for(const note of pack.notes||[])notes.append(node('li','',note));content.append(notes);
   if(pack.skins?.length){const details=node('details','skin-list');details.append(node('summary','',`Danh sách ${pack.skins.length} skin`));const list=node('ul');for(const skin of pack.skins)list.append(node('li','',`${skin.hero_name||'Tướng '+skin.hero_id} · ${skin.skin_name||skin.config_id}`));details.append(list);content.append(details);}
   if(!dialog.open)dialog.showModal();document.body.style.overflow='hidden';
@@ -39,8 +39,8 @@ function openPack(pack){
 dialog.addEventListener('close',()=>{document.body.style.overflow='';const url=new URL(location.href);url.searchParams.delete('pack');history.replaceState(null,'',url);lastTrigger?.focus();});
 $('closeDialog').onclick=()=>dialog.close();dialog.addEventListener('click',event=>{if(event.target===dialog){const rect=dialog.getBoundingClientRect();if(event.clientX<rect.left||event.clientX>rect.right||event.clientY<rect.top||event.clientY>rect.bottom)dialog.close();}});
 $('search').addEventListener('input',event=>{query=event.target.value;render();});$('sort').onchange=event=>{sort=event.target.value;render();};
-for(const button of document.querySelectorAll('[data-quality]'))button.onclick=()=>{quality=button.dataset.quality;for(const other of document.querySelectorAll('[data-quality]')){const active=other===button;other.classList.toggle('active',active);other.setAttribute('aria-pressed',String(active));}render();};
-$('clearFilters').onclick=()=>{query='';$('search').value='';document.querySelector('[data-quality=all]').click();$('search').focus();};
+for(const button of document.querySelectorAll('[data-format]'))button.onclick=()=>{format=button.dataset.format;for(const other of document.querySelectorAll('[data-format]')){const active=other===button;other.classList.toggle('active',active);other.setAttribute('aria-pressed',String(active));}render();};
+$('clearFilters').onclick=()=>{query='';$('search').value='';document.querySelector('[data-format=all]').click();$('search').focus();};
 addEventListener('keydown',event=>{if(event.key==='/'&&!dialog.open&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement?.tagName)){event.preventDefault();$('search').focus();}});
 async function boot(){
   $('loadError').hidden=true;$('packGrid').setAttribute('aria-busy','true');

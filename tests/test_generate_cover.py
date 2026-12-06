@@ -10,7 +10,7 @@ from unittest.mock import Mock
 import urllib.error
 import uuid
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'tools'))
-from generate_cover import run_job,generate_image,validate_event,JobError
+from generate_cover import run_job,generate_image,generate_cloudflare,validate_event,JobError
 
 class Store:
     def __init__(self):self.items={};self.saves=[]
@@ -58,5 +58,21 @@ class CoverJobs(unittest.TestCase):
         def opener(request,timeout):raise urllib.error.HTTPError(request.full_url,429,'error',{},io.BytesIO(b'{"error":{"status":"RESOURCE_EXHAUSTED"}}'))
         with self.assertRaises(JobError)as caught:generate_image('private-test-secret','Create cover','1K',opener=opener)
         self.assertEqual(caught.exception.code,'quota_exceeded');self.assertNotIn('private-test-secret',str(caught.exception))
+    def test_cloudflare_configuration_and_dispatch_do_not_fall_back_to_paid_gemini(self):
+        with tempfile.TemporaryDirectory()as directory:
+            event=self.event();event['inputs']['provider']='cloudflare';store=Store();gemini=Mock();cloudflare=Mock(return_value=b'webp')
+            result=run_job(event,'biguci/LaGucci','',store,generator=gemini,cloudflare_generator=cloudflare,output=Path(directory))
+            self.assertEqual(result['error']['code'],'missing_api_key');gemini.assert_not_called();cloudflare.assert_not_called()
+            event=self.event();event['inputs']['provider']='cloudflare'
+            result=run_job(event,'biguci/LaGucci','test-only',store,generator=gemini,cloudflare_generator=cloudflare,cloudflare_account='a'*32,output=Path(directory))
+            self.assertEqual(result['status'],'succeeded');self.assertEqual(result['provider'],'cloudflare');gemini.assert_not_called();cloudflare.assert_called_once()
+    def test_cloudflare_wide_image_request_keeps_secret_in_header(self):
+        from PIL import Image
+        output=io.BytesIO();Image.new('RGB',(160,90),'purple').save(output,format='PNG')
+        def opener(request,timeout):
+            self.assertEqual(request.get_header('Authorization'),'Bearer private-test-secret');self.assertNotIn('private-test-secret',request.full_url)
+            body=json.loads(request.data);self.assertEqual((body['width'],body['height']),(1024,576));self.assertNotIn('private-test-secret',str(body))
+            return io.BytesIO(json.dumps({'success':True,'result':{'image':base64.b64encode(output.getvalue()).decode()}}).encode())
+        result=generate_cloudflare('private-test-secret','LaGucci','1K','a'*32,opener=opener);self.assertEqual(result[8:12],b'WEBP')
 
 if __name__=='__main__':unittest.main()

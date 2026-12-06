@@ -13,12 +13,12 @@ export function createImageGeneration({getService,getPrompt,applyImage}){
         const state=await service.inspect(job);if(version!==sequence)return;
         if(state.run){$('aiJobLink').href=state.run.html_url;$('aiJobLink').hidden=false;}
         if(state.terminal){
-          if(state.result.status==='failed'){job.terminal=true;remember();$('aiJobStatus').textContent=state.result.error?.message||'Chưa tạo được ảnh.';if(state.result.error?.code==='missing_api_key')$('geminiSetupHelp').open=true;return;}
-          if(state.result.status==='ready'){job.terminal=true;remember();$('aiJobStatus').textContent='Đã có GEMINI_API_KEY trong GitHub Secrets. Có thể gửi yêu cầu tạo ảnh; hạn mức và quyền model sẽ được kiểm tra khi Gemini xử lý.';return;}
+          if(state.result.status==='failed'){job.terminal=true;remember();$('aiJobStatus').textContent=state.result.error?.message||'Chưa tạo được ảnh.';if(state.result.error?.code==='missing_api_key')$(job.provider==='cloudflare'?'cloudflareSetupHelp':'geminiSetupHelp').open=true;return;}
+          if(state.result.status==='ready'){job.terminal=true;remember();$('aiJobStatus').textContent='Đã có cấu hình '+(state.result.provider==='cloudflare'?'Cloudflare':'Gemini')+' trong GitHub Secrets. Quyền gọi model và hạn mức được kiểm tra khi tạo ảnh.';return;}
           const resultBlob=await service.image(state.result);if(version!==sequence)return;
           clearImage();blob=resultBlob;url=URL.createObjectURL(blob);$('aiGeneratedImage').src=url;$('aiGeneratedResult').hidden=false;job.terminal=true;remember();$('aiJobStatus').textContent='Ảnh đã tạo xong. Chọn Dùng làm ảnh bìa để đưa vào bài đang sửa.';return;
         }
-        $('aiJobStatus').textContent=state.result?.status==='generating'?'Gemini đang tạo ảnh… Bạn có thể chờ tại đây.':state.run?.status==='queued'?'Yêu cầu đang xếp hàng trên GitHub Actions…':'Đang chuẩn bị backend tạo ảnh…';
+        $('aiJobStatus').textContent=state.result?.status==='generating'?'AI đang tạo ảnh… Bạn có thể chờ tại đây.':state.run?.status==='queued'?'Yêu cầu đang xếp hàng trên GitHub Actions…':'Đang chuẩn bị backend tạo ảnh…';
         await new Promise(resolve=>setTimeout(resolve,5000));
       }
       $('aiJobStatus').textContent='Chưa nhận được kết quả. Bấm Kiểm tra lại kết quả để tiếp tục theo dõi yêu cầu cũ.';
@@ -32,11 +32,11 @@ export function createImageGeneration({getService,getPrompt,applyImage}){
     const prompt=getPrompt();if(operation==='generate'&&!prompt){toast('Dán danh sách và chọn skin nổi bật trước.');return;}
     const originKey=key,version=++sequence;
     buttons(true);clearImage();$('aiJobLink').hidden=true;$('aiJobStatus').textContent='Đang gửi yêu cầu đến backend…';
-    try{const started=await service.start(prompt,$('aiResolution').value,operation);remember(originKey,started);if(version!==sequence)return;job=started;buttons(false);monitor();}
+    try{const started=await service.start(prompt,$('aiResolution').value,operation,$('aiProvider').value);remember(originKey,started);if(version!==sequence)return;job=started;buttons(false);monitor();}
     catch(error){if(error.pendingJob)remember(originKey,error.pendingJob);if(version!==sequence)return;if(error.pendingJob){job=error.pendingJob;$('aiJobStatus').textContent='Chưa xác nhận được việc gửi yêu cầu. Bấm Kiểm tra lại kết quả; không gửi lại tự động.';}else $('aiJobStatus').textContent=error.message;buttons(false);}
   }
   $('generateAICover').onclick=()=>start('generate');$('checkAISetup').onclick=()=>start('check');$('resumeAIJob').onclick=monitor;
   $('useGeneratedCover').onclick=async()=>{if(!blob||!job)return;try{await applyImage(new File([blob],'LaGucci-AI-'+job.id+'.webp',{type:'image/webp'}));toast('Đã dùng ảnh AI làm bìa. Bấm Đăng lên website khi bài sẵn sàng.');}catch(error){toast(error.message);}};
   $('downloadGeneratedCover').onclick=()=>{if(blob&&job)downloadBlob(blob,'LaGucci-AI-'+job.id+'.webp');};
-  return {load(next){sequence++;key=next;job=null;clearImage();buttons(false);$('aiJobLink').hidden=true;$('aiJobStatus').textContent='Sẵn sàng. Cần có GEMINI_API_KEY trong GitHub Secrets.';try{job=JSON.parse(localStorage.getItem(STORAGE)||'{}')[key]||null;}catch{}if(job)monitor();},reset(){sequence++;key='';job=null;clearImage();buttons(false);}};
+  return {load(next){sequence++;key=next;job=null;clearImage();buttons(false);$('aiJobLink').hidden=true;$('aiJobStatus').textContent='Chọn Cloudflare để dùng hạn mức miễn phí hằng ngày; cần thiết lập hai secret một lần.';try{job=JSON.parse(localStorage.getItem(STORAGE)||'{}')[key]||null;}catch{}if(job)monitor();},reset(){sequence++;key='';job=null;clearImage();buttons(false);}};
 }

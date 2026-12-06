@@ -173,185 +173,7 @@
           "sha256": "57821d20a48c7dd6b7abbbba3bb4bd6ac7d778161d3249f001517e1e618c5c75"
         }
       ],
-      "backup": {
-        "url": "downloads/LaGucci_R16_20Skin_Cam75-backup.zip",
-        "bytes": 5740871,
-        "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
-      },
       "coverImage": "assets/user/1796536715356-0358fbd5-9a03-4e12-a228-e22e405a309c.png"
-    },
-    {
-      "id": "r16-20-skin-low",
-      "title": "20 Skin · Máy yếu",
-      "subtitle": "Bộ sưu tập AOV từ LaGucci R16",
-      "description": "Dành cho thiết bị ưu tiên cấu hình hiệu ứng nhẹ. Gói 20 tướng, tích hợp Joy, thông báo hạ và camera +75%. Chọn ZIP để dán thủ công hoặc .3105 để nhập vào ứng dụng 3105.",
-      "version": "R16",
-      "gameVersion": "1.64.1.14",
-      "skinCount": 20,
-      "quality": "low",
-      "camera": 75,
-      "date": "2026-12-06",
-      "featured": false,
-      "published": false,
-      "theme": "blue",
-      "portraits": [
-        "assets/billow.jpg",
-        "assets/nakroth.jpg",
-        "assets/airi.jpg"
-      ],
-      "tags": [
-        "AOV",
-        "iOS",
-        "Joy / Kill",
-        "Cam +75%"
-      ],
-      "notes": [
-        "Hai bản chất lượng có cùng danh sách skin; chỉ chọn một bản để áp dụng.",
-        "File .3105 được đối chiếu dữ liệu với ZIP, chưa thử bước nhập trên iPhone.",
-        "Đường dẫn .3105: Documents/Resources/1.64.1/…"
-      ],
-      "skins": [
-        {
-          "hero_id": 106,
-          "config_id": 10618,
-          "hero_name": "Krixi",
-          "skin_name": "KIMONO"
-        },
-        {
-          "hero_id": 116,
-          "config_id": 11616,
-          "hero_name": "Butterfly",
-          "skin_name": "THÁNH NỮ KHỞI NGUYÊN"
-        },
-        {
-          "hero_id": 130,
-          "config_id": 13011,
-          "hero_name": "Airi",
-          "skin_name": "Bích Hải thánh nữ"
-        },
-        {
-          "hero_id": 131,
-          "config_id": 13116,
-          "hero_name": "Murad",
-          "skin_name": "TUYỆT THẾ THẦN BINH"
-        },
-        {
-          "hero_id": 132,
-          "config_id": 13215,
-          "hero_name": "Hayate",
-          "skin_name": "THỨ NGUYÊN VỆ THẦN"
-        },
-        {
-          "hero_id": 137,
-          "config_id": 13706,
-          "hero_name": "Paine",
-          "skin_name": "MEGUMI FUSHIGURO"
-        },
-        {
-          "hero_id": 150,
-          "config_id": 15013,
-          "hero_name": "Nakroth",
-          "skin_name": "QUỶ THƯƠNG LIỆP ĐẾ"
-        },
-        {
-          "hero_id": 154,
-          "config_id": 15412,
-          "hero_name": "Yena",
-          "skin_name": "HUYỀN CỬU THIÊN"
-        },
-        {
-          "hero_id": 190,
-          "config_id": 19015,
-          "hero_name": "Tulen",
-          "skin_name": "SATORU GOJO"
-        },
-        {
-          "hero_id": 191,
-          "config_id": 19109,
-          "hero_name": "Rouie",
-          "skin_name": "LINH SỨ THỜI KHÔNG"
-        },
-        {
-          "hero_id": 199,
-          "config_id": 19908,
-          "hero_name": "Eland'orr",
-          "skin_name": "MỘNG GIỚI THẦN CHỦ"
-        },
-        {
-          "hero_id": 528,
-          "config_id": 52809,
-          "hero_name": "Qi",
-          "skin_name": "MILIM NAVA"
-        },
-        {
-          "hero_id": 529,
-          "config_id": 52908,
-          "hero_name": "Volkath",
-          "skin_name": "MA ẢNH THẦN ĐAO"
-        },
-        {
-          "hero_id": 531,
-          "config_id": 53107,
-          "hero_name": "Keera",
-          "skin_name": "Nezuko Kamado"
-        },
-        {
-          "hero_id": 536,
-          "config_id": 53612,
-          "hero_name": "Aoi",
-          "skin_name": "MISAKA TITAN"
-        },
-        {
-          "hero_id": 542,
-          "config_id": 54211,
-          "hero_name": "Tachi",
-          "skin_name": "BENIMARU"
-        },
-        {
-          "hero_id": 543,
-          "config_id": 54307,
-          "hero_name": "Aya",
-          "skin_name": "CÔNG CHÚA CẦU VỒNG"
-        },
-        {
-          "hero_id": 595,
-          "config_id": 59501,
-          "hero_name": "Edras",
-          "skin_name": "XÍCH HỎA HUYỀN SƯƠNG"
-        },
-        {
-          "hero_id": 598,
-          "config_id": 59802,
-          "hero_name": "Bolt Baron",
-          "skin_name": "THIÊN PHỦ TƯ MỆNH"
-        },
-        {
-          "hero_id": 599,
-          "config_id": 59901,
-          "hero_name": "Billow",
-          "skin_name": "THIÊN TƯỚNG - ĐỘ ÁCH"
-        }
-      ],
-      "files": [
-        {
-          "format": "zip",
-          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayYeu.zip",
-          "bytes": 5963876,
-          "sha256": "e8ac4bb871f65c431ad4546105ac0dace857e5830da89c174128e51b6285b981"
-        },
-        {
-          "format": "3105",
-          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayYeu.3105",
-          "bytes": 13512626,
-          "sha256": "72d15498f15959220053858f4e5f44f60c275e6ec573dfde7f2aee51388aaac9"
-        }
-      ],
-      "backup": {
-        "url": "downloads/LaGucci_R16_20Skin_Cam75-backup.zip",
-        "bytes": 5740871,
-        "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
-      },
-      "coverImage": ""
     },
     {
       "id": "pack-moi",
@@ -365,14 +187,117 @@
       "camera": 75,
       "date": "2026-12-06",
       "theme": "blue",
-      "published": false,
+      "published": true,
       "featured": false,
       "tags": [
         "AOV",
         "iOS"
       ],
-      "notes": [],
-      "skins": [],
+      "notes": [
+        "File ZIP: Cam +75%; file .3105: Cam +80% theo hai file đã tải lên."
+      ],
+      "skins": [
+        {
+          "hero_name": "Toro",
+          "skin_name": "Tử Lôi Thần Ngưu"
+        },
+        {
+          "hero_name": "Krixi",
+          "skin_name": "PHÙ THỦY THỜI KHÔNG"
+        },
+        {
+          "hero_name": "Zephys",
+          "skin_name": "KỶ NGUYÊN HỔ PHÁCH"
+        },
+        {
+          "hero_name": "Gildur",
+          "skin_name": "JIJI"
+        },
+        {
+          "hero_name": "Violet",
+          "skin_name": "ECHO"
+        },
+        {
+          "hero_name": "Triệu Vân",
+          "skin_name": "Minh Chung Long Đế"
+        },
+        {
+          "hero_name": "Murad",
+          "skin_name": "TUYỆT THẾ THẦN BINH"
+        },
+        {
+          "hero_name": "Hayate",
+          "skin_name": "THỨ NGUYÊN VỆ THẦN"
+        },
+        {
+          "hero_name": "Valhein",
+          "skin_name": "THỨ NGUYÊN VỆ THẦN"
+        },
+        {
+          "hero_name": "Nakroth",
+          "skin_name": "LEVI TITAN"
+        },
+        {
+          "hero_name": "Yena",
+          "skin_name": "TRẤN YÊU THẦN LỘC"
+        },
+        {
+          "hero_name": "Ryoma",
+          "skin_name": "Maple Frost"
+        },
+        {
+          "hero_name": "Tulen",
+          "skin_name": "THIÊN CƠ BẠCH TRẠCH"
+        },
+        {
+          "hero_name": "Eland'orr",
+          "skin_name": "MỘNG GIỚI THẦN CHỦ"
+        },
+        {
+          "hero_name": "Liliana",
+          "skin_name": "MA PHÁP TỐI THƯỢNG"
+        },
+        {
+          "hero_name": "Veres",
+          "skin_name": "LƯU LY LONG MẪU"
+        },
+        {
+          "hero_name": "Capheny",
+          "skin_name": "Harley Quinn"
+        },
+        {
+          "hero_name": "Aoi",
+          "skin_name": "Đại chiến đỉnh cao"
+        },
+        {
+          "hero_name": "Aya",
+          "skin_name": "CÔNG CHÚA CẦU VỒNG"
+        },
+        {
+          "hero_name": "Yue",
+          "skin_name": "HỒ ĐỘN THẦN MA"
+        },
+        {
+          "hero_name": "Erin",
+          "skin_name": "Huyễn Ảnh Mị Điệp"
+        },
+        {
+          "hero_name": "Edras",
+          "skin_name": "XÍCH HỎA HUYỀN SƯƠNG"
+        },
+        {
+          "hero_name": "Goverra",
+          "skin_name": "SWAMPSEER"
+        },
+        {
+          "hero_name": "Bolt Baron",
+          "skin_name": "VELDORA TEMPEST"
+        },
+        {
+          "hero_name": "Billow",
+          "skin_name": "THIÊN TƯỚNG - ĐỘ ẢCH"
+        }
+      ],
       "files": [
         {
           "url": "downloads/9dc9c21b7d79-LaGucci_25_tuong_JoyKill_Cam75_MayManh.zip",
@@ -387,17 +312,7 @@
           "format": "3105"
         }
       ],
-      "coverImage": "assets/user/1796537402173-eac25245-9e50-46c4-93ce-5f7c4a77053c.png",
-      "backup": {
-        "url": "downloads/02e46a5900c9-LaGucci_25_tuong_JoyKill_Cam80-backup.zip",
-        "bytes": 5902312,
-        "sha256": "02e46a5900c999ea35f695876bbd6c979e28a28e3627acf742141008c5f5d1ff"
-      }
+      "coverImage": "assets/user/1796537402173-eac25245-9e50-46c4-93ce-5f7c4a77053c.png"
     }
-  ],
-  "publication": {
-    "id": "d087b56b-4173-4b59-b3e4-75b2e997bd53",
-    "at": "2026-12-06T06:10:33.496Z",
-    "by": "biguci"
-  }
+  ]
 }

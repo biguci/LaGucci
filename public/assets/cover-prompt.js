@@ -53,7 +53,7 @@ ${grid&&layout==='mosaic'?'Thêm một lưới avatar nhỏ, thẳng hàng ở g
 
 NHÂN VẬT NỔI BẬT
 ${featured.map((row,i)=>`${i+1}. ${quote(row.label)}${row.id?' · Skin ID '+row.id:''}${row.game?' · '+row.game:''}`).join('\n')}
-Nhân vật đầu tiên là chủ lực. Dùng các ảnh skin gốc được đính kèm làm tham chiếu ngoại hình, màu tóc, trang phục và vũ khí. Mỗi nhân vật giữ thiết kế riêng, không trộn trang phục giữa các skin.
+Nhân vật đầu tiên là chủ lực. Dựa vào tên tướng và skin để thể hiện ngoại hình, màu tóc, trang phục và vũ khí. Nếu có ảnh skin gốc đính kèm, dùng ảnh đó làm tham chiếu. Mỗi nhân vật giữ thiết kế riêng, không trộn trang phục giữa các skin.
 
 CHỮ CẦN HIỆN TRÊN ẢNH
 ${text.join('\n')}

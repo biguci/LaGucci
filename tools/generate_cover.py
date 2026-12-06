@@ -1,4 +1,4 @@
-"""Owner-only, one-image Gemini job. Secrets stay in Actions; results on a branch."""
+"""Owner-only image job. Provider credentials stay in Actions."""
 import base64
 import datetime
 import hashlib
@@ -14,6 +14,7 @@ import uuid
 REPO='biguci/LaGucci'
 RESULT_BRANCH='codex/lagucci-ai-results'
 MODEL='gemini-nano-banana-2.1'
+CF_MODEL='@cf/leonardo/lucid-origin'
 SIZE='16:9'
 MAX_IMAGE=5*1024*1024
 
@@ -32,8 +33,6 @@ def validate_event(event,repository):
     return request_id,operation,resolution,prompt
 
 def generate_image(api_key,prompt,resolution,model=MODEL,opener=urllib.request.urlopen):
-    from PIL import Image
-    import io
     body={'model':model,'input':prompt,'response_format':{'type':'image','aspect_ratio':'16:9','image_size':resolution}}
     request=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions',data=json.dumps(body).encode(),headers={'x-goog-api-key':api_key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},method='POST')
     try:
@@ -60,8 +59,13 @@ def generate_image(api_key,prompt,resolution,model=MODEL,opener=urllib.request.u
     for step in result.get('steps',[]):
         if step.get('type')=='model_output':collect(step.get('content',[]))
     if not images:raise JobError('invalid_image','Gemini chưa trả về ảnh. Hãy đổi mô tả hoặc kiểm tra quyền model tạo ảnh.')
+    return encode_image(images[-1]['data'])
+
+def encode_image(encoded):
+    from PIL import Image
+    import io
     try:
-        raw=base64.b64decode(images[-1]['data'],validate=True)
+        raw=base64.b64decode(encoded,validate=True)
         if len(raw)>32*1024*1024:raise ValueError()
         Image.MAX_IMAGE_PIXELS=20_000_000
         with Image.open(io.BytesIO(raw))as image:
@@ -71,8 +75,23 @@ def generate_image(api_key,prompt,resolution,model=MODEL,opener=urllib.request.u
             for quality in (92,85,75):
                 output=io.BytesIO();rgb.save(output,format='WEBP',quality=quality,method=6);webp=output.getvalue()
                 if len(webp)<=MAX_IMAGE:return webp
-    except Exception:raise JobError('invalid_image','Ảnh Gemini trả về chưa hợp lệ hoặc vượt kích thước hỗ trợ.')from None
+    except Exception:raise JobError('invalid_image','Ảnh trả về chưa hợp lệ hoặc vượt kích thước hỗ trợ.')from None
     raise JobError('invalid_image','Ảnh trả về vượt 5 MB. Hãy chọn độ phân giải 1K.')
+
+def generate_cloudflare(api_key,prompt,resolution,account,opener=urllib.request.urlopen):
+    if not re.fullmatch(r'[a-fA-F0-9]{32}',account):raise JobError('missing_api_key','Cần CLOUDFLARE_ACCOUNT_ID hợp lệ trong GitHub Secrets.')
+    width,height=(1024,576)if resolution=='1K'else(2048,1152)
+    body={'prompt':prompt,'width':width,'height':height,'num_steps':20,'guidance':4.5}
+    request=urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/'+CF_MODEL,data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+api_key,'Content-Type':'application/json'},method='POST')
+    try:
+        with opener(request,timeout=300)as response:result=json.load(response)
+    except urllib.error.HTTPError as exc:
+        if exc.code in(402,429):raise JobError('quota_exceeded','Cloudflare đã hết hạn mức hoặc đang giới hạn. Trên gói Free, chờ hạn mức 10.000 Neurons đặt lại lúc 07:00 giờ Việt Nam mỗi ngày.')from None
+        if exc.code in(401,403):raise JobError('invalid_api_key','Kiểm tra CLOUDFLARE_API_TOKEN, Account ID và quyền Workers AI: Read/Edit.')from None
+        raise JobError('provider_rejected','Cloudflare chưa tạo được ảnh. Kiểm tra Workers AI trong tài khoản và thử lại sau.')from None
+    except (OSError,TimeoutError,json.JSONDecodeError,UnicodeDecodeError):raise JobError('request_uncertain','Chưa xác nhận được kết quả Cloudflare. Kiểm tra lượt dùng trước khi tạo yêu cầu mới.')from None
+    if not isinstance(result,dict)or result.get('success')is False or not isinstance(result.get('result'),dict)or not result['result'].get('image'):raise JobError('provider_rejected','Cloudflare chưa trả về ảnh. Kiểm tra quyền Workers AI và hạn mức tài khoản.')
+    return encode_image(result['result']['image'])
 
 class GitHubResults:
     def __init__(self,token):self.token=token
@@ -110,23 +129,28 @@ class GitHubResults:
         commit=self.request('/git/commits',{'message':'Save LaGucci AI result '+result['request_id'],'tree':changed['sha'],'parents':[head]})
         self.request('/git/refs/heads/'+RESULT_BRANCH,{'sha':commit['sha'],'force':False},method='PATCH')
 
-def run_job(event,repository,key,store,model=MODEL,generator=generate_image,output=Path('ai-output')):
+def run_job(event,repository,key,store,model=MODEL,generator=generate_image,output=Path('ai-output'),cloudflare_account='',cloudflare_generator=generate_cloudflare):
     request_id,operation,resolution,prompt=validate_event(event,repository)
-    if not re.fullmatch(r'gemini-[a-zA-Z0-9.\-]{1,70}',model):raise JobError('invalid_model','Tên model tạo ảnh chưa hợp lệ.')
+    provider=event.get('inputs',{}).get('provider','gemini')
+    if provider not in('gemini','cloudflare'):raise JobError('invalid_provider','Dịch vụ tạo ảnh chưa hợp lệ.')
+    if provider=='gemini'and not re.fullmatch(r'gemini-[a-zA-Z0-9.\-]{1,70}',model):raise JobError('invalid_model','Tên model tạo ảnh chưa hợp lệ.')
+    if provider=='cloudflare':model=CF_MODEL
     existing=store.read(request_id)
     if existing and existing.get('api_called'):
         # A previous paid call may have finished even if its runner was interrupted.
         if existing.get('status')=='succeeded':return existing
-        raise JobError('duplicate_request','Yêu cầu này đã gọi Gemini; không tự tạo lại để tránh tính phí hai lần.')
+        raise JobError('duplicate_request','Yêu cầu này đã gọi dịch vụ ảnh; không tự tạo lại để tránh dùng hạn mức hai lần.')
     output.mkdir(parents=True,exist_ok=True)
-    result={'request_id':request_id,'operation':operation,'resolution':resolution,'model':model,'size':SIZE,'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'api_called':False}
+    result={'request_id':request_id,'operation':operation,'provider':provider,'resolution':resolution,'model':model,'size':SIZE,'created_at':datetime.datetime.now(datetime.timezone.utc).isoformat(),'api_called':False}
     raw=None
     try:
+        if provider=='cloudflare'and(not key or not re.fullmatch(r'[a-fA-F0-9]{32}',cloudflare_account)):raise JobError('missing_api_key','Cần thêm CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID trong GitHub Secrets. Mở hướng dẫn Cloudflare bên dưới.')
         if not key:raise JobError('missing_api_key','Chưa có GEMINI_API_KEY trong GitHub Secrets. Mở hướng dẫn thiết lập Gemini trên website.')
         if operation=='check':result['status']='ready'
         else:
             result.update(status='generating',api_called=True);store.save(result)
-            raw=generator(key,prompt,resolution,model);result['status']='succeeded';(output/'cover.webp').write_bytes(raw)
+            raw=cloudflare_generator(key,prompt,resolution,cloudflare_account)if provider=='cloudflare'else generator(key,prompt,resolution,model)
+            result['status']='succeeded';(output/'cover.webp').write_bytes(raw)
     except JobError as exc:result.update(status='failed',error={'code':exc.code,'message':str(exc)})
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),'utf8')
     store.save(result,raw)
@@ -136,7 +160,9 @@ def run_job(event,repository,key,store,model=MODEL,generator=generate_image,outp
 if __name__=='__main__':
     try:
         event=json.loads(Path(os.environ['GITHUB_EVENT_PATH']).read_text('utf8'))
-        result=run_job(event,os.environ.get('GITHUB_REPOSITORY',''),os.environ.get('GEMINI_API_KEY',''),GitHubResults(os.environ['GITHUB_TOKEN']),os.environ.get('GEMINI_IMAGE_MODEL',MODEL))
+        provider=event.get('inputs',{}).get('provider','gemini')
+        key=os.environ.get('CLOUDFLARE_API_TOKEN'if provider=='cloudflare'else'GEMINI_API_KEY','')
+        result=run_job(event,os.environ.get('GITHUB_REPOSITORY',''),key,GitHubResults(os.environ['GITHUB_TOKEN']),os.environ.get('GEMINI_IMAGE_MODEL',MODEL),cloudflare_account=os.environ.get('CLOUDFLARE_ACCOUNT_ID',''))
         print('LaGucci AI job:',result['status'])
         if result['status']=='failed':raise SystemExit(1)
     except JobError as exc:print('LaGucci AI:',str(exc));raise SystemExit(1)

@@ -29,7 +29,7 @@ export function cover(pack){
   }
   const top=node('div','cover-top');top.append(node('span','cover-brand','LaGucci.'),node('span','cover-badge',`${pack.version||'MOD PACK'} · iOS`));
   const title=node('div','cover-title');title.append(node('span','', 'AOV COLLECTION'),node('strong','',`${pack.skinCount||0} SKIN`));
-  el.append(portraits,node('div','cover-shade'),top,title,node('span','cover-quality',pack.quality==='high'?'MÁY MẠNH':'MÁY YẾU'));
+  el.append(portraits,node('div','cover-shade'),top,title,node('span','cover-quality','ZIP + .3105'));
   return el;
 }
 export function toast(message){const target=$('toast');if(!target)return;target.textContent=message;target.hidden=false;clearTimeout(toast.timer);toast.timer=setTimeout(()=>target.hidden=true,3500);}
