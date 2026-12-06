@@ -62,7 +62,19 @@ Kiểm tra cấu hình chỉ kiểm tra secret đã tồn tại, không gọi AP
 Cấu hình và mã yêu cầu được nhớ theo pack trên trình duyệt. Sau khi tải lại trang cần đăng nhập GitHub lại.
 Backend không tự gọi lại dịch vụ tạo ảnh khi mất kết nối; dùng Kiểm tra lại kết quả để theo dõi yêu cầu cũ.
 Kết quả ở nhánh codex/lagucci-ai-results và artifact 7 ngày; chọn dùng ảnh chưa tự đăng bài lên main.
-Ảnh tạo theo tên skin và mô tả, chưa gửi hình skin gốc làm ảnh tham chiếu; độ giống nhân vật tùy model.
+ẢNH SKIN GỐC LÀM THAM CHIẾU
+- Bật Dùng ảnh tham chiếu để bám đúng ngoại hình (mặc định bật).
+- Chọn skin nổi bật rồi tải đúng một ảnh JPG, PNG hoặc WebP cho mỗi skin trong mục Ảnh skin gốc.
+- Chọn ảnh rõ mặt, trang phục và vũ khí; tối đa 10 MB mỗi ảnh gốc. Website chuẩn hóa ảnh thành WebP dưới 1 MB.
+- Khi bật tham chiếu, thiếu ảnh của bất kỳ skin nào sẽ chặn tạo ảnh, không tự đổi sang tạo nhân vật bằng tên.
+- Cloudflare tự dùng FLUX.2 Klein 4B: tối đa 4 ảnh, ảnh đầu vào thu về tối đa 512 px theo giới hạn model. Đầu ra 1K: 1024 × 576; mức 2K: 1920 × 1080.
+- Gemini nhận tối đa 6 ảnh trong giao diện; vẫn cần khóa Google có quyền/quota tạo ảnh.
+- Backend gửi nội dung ảnh thật cùng tên skin, yêu cầu giữ mặt, tóc, màu sắc, trang phục và vũ khí. AI vẫn có thể vẽ sai chi tiết; xem kết quả trước khi dùng làm bìa.
+- Đổi pack trong cùng phiên vẫn giữ ảnh đã chọn. Tải lại trang hoặc đăng xuất cần chọn lại ảnh.
+- Ảnh chỉ được tải lên nhánh codex/lagucci-ai-inputs của repository công khai khi bấm Tạo ảnh AI; không tự đăng chúng lên trang pack.
+- Yêu cầu AI dùng mã commit cố định, kiểm tra SHA-256 và định dạng ảnh trước khi gửi cho model.
+- Có thể bỏ dấu Dùng ảnh tham chiếu để dùng lại chế độ chỉ nhập tên skin.
+- Tài liệu: https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/
 Tài liệu: https://aistudio.google.com/docs/image-generation
 
 GIỚI HẠN VÀ BẢN NHÁP

@@ -24,6 +24,9 @@ on:
         default: cloudflare
         type: choice
         options: [cloudflare, gemini]
+      reference_commit:
+        description: Commit containing skin reference images
+        required: false
 permissions:
   contents: write
 concurrency:

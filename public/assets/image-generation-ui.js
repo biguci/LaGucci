@@ -1,6 +1,6 @@
 import {$,toast,downloadBlob} from './core.js';
 const STORAGE='lagucci-image-jobs-v1';
-export function createImageGeneration({getService,getPrompt,applyImage}){
+export function createImageGeneration({getService,getPrompt,getReferences,applyImage}){
   let key='',job=null,blob=null,url=null,sequence=0,working=false;
   function remember(packKey=key,packJob=job){if(!packKey||!packJob)return;try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'{}');saved[packKey]=packJob;localStorage.setItem(STORAGE,JSON.stringify(saved));}catch{}}
   function buttons(active){working=active;$('generateAICover').disabled=active;$('checkAISetup').disabled=active;$('resumeAIJob').hidden=active||!job;}
@@ -30,9 +30,10 @@ export function createImageGeneration({getService,getPrompt,applyImage}){
     if(job&&!job.terminal){$('aiJobStatus').textContent='Đang có yêu cầu chưa xác nhận kết quả. Hãy kiểm tra lại yêu cầu cũ trước.';return;}
     const service=getService();if(!service){toast('Đăng nhập quản trị trước khi tạo ảnh.');return;}
     const prompt=getPrompt();if(operation==='generate'&&!prompt){toast('Dán danh sách và chọn skin nổi bật trước.');return;}
+    let references=[];try{if(operation==='generate')references=getReferences();}catch(error){$('aiJobStatus').textContent=error.message;return;}
     const originKey=key,version=++sequence;
-    buttons(true);clearImage();$('aiJobLink').hidden=true;$('aiJobStatus').textContent='Đang gửi yêu cầu đến backend…';
-    try{const started=await service.start(prompt,$('aiResolution').value,operation,$('aiProvider').value);remember(originKey,started);if(version!==sequence)return;job=started;buttons(false);monitor();}
+    buttons(true);clearImage();$('aiJobLink').hidden=true;$('aiJobStatus').textContent=references.length?'Đang tải ảnh tham chiếu và gửi yêu cầu AI…':'Đang gửi yêu cầu đến backend…';
+    try{const started=await service.start(prompt,$('aiResolution').value,operation,$('aiProvider').value,references);remember(originKey,started);if(version!==sequence)return;job=started;buttons(false);monitor();}
     catch(error){if(error.pendingJob)remember(originKey,error.pendingJob);if(version!==sequence)return;if(error.pendingJob){job=error.pendingJob;$('aiJobStatus').textContent='Chưa xác nhận được việc gửi yêu cầu. Bấm Kiểm tra lại kết quả; không gửi lại tự động.';}else $('aiJobStatus').textContent=error.message;buttons(false);}
   }
   $('generateAICover').onclick=()=>start('generate');$('checkAISetup').onclick=()=>start('check');$('resumeAIJob').onclick=monitor;

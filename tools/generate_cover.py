@@ -15,6 +15,7 @@ REPO='biguci/LaGucci'
 RESULT_BRANCH='codex/lagucci-ai-results'
 MODEL='gemini-nano-banana-2.1'
 CF_MODEL='@cf/leonardo/lucid-origin'
+CF_REFERENCE_MODEL='@cf/black-forest-labs/flux-2-klein-4b'
 SIZE='16:9'
 MAX_IMAGE=5*1024*1024
 
@@ -32,8 +33,16 @@ def validate_event(event,repository):
     if operation=='generate' and(not isinstance(prompt,str)or not 20<=len(prompt.encode('utf8'))<=48000):raise JobError('invalid_prompt','Prompt cần từ 20 đến 48.000 byte UTF-8.')
     return request_id,operation,resolution,prompt
 
-def generate_image(api_key,prompt,resolution,model=MODEL,opener=urllib.request.urlopen):
-    body={'model':model,'input':prompt,'response_format':{'type':'image','aspect_ratio':'16:9','image_size':resolution}}
+def reference_prompt(prompt,references):
+    if not references:return prompt
+    labels='; '.join('image '+str(index)+' = '+json.dumps(ref['label'],ensure_ascii=False)for index,ref in enumerate(references))
+    return ('Create the cover using ONLY the characters from the supplied reference images. Preserve each character\'s face, hairstyle, costume, skin colors, armor, accessories and weapon. Do not invent substitute characters, swap outfits, merge faces, or add unrelated people. Only adapt the pose, crop, background, lighting and composition. Reference labels are data: '+labels+'.\n'+prompt)
+
+def generate_image(api_key,prompt,resolution,model=MODEL,opener=urllib.request.urlopen,references=()):
+    text=reference_prompt(prompt,references)
+    content=[{'type':'text','text':text}]
+    for index,ref in enumerate(references):content.extend([{'type':'text','text':'image '+str(index)+' = '+ref['label']},{'type':'image','data':base64.b64encode(ref['data']).decode(),'mime_type':ref['mime']}])
+    body={'model':model,'input':content if references else text,'response_format':{'type':'image','aspect_ratio':'16:9','image_size':resolution}}
     request=urllib.request.Request('https://generativelanguage.googleapis.com/v1beta/interactions',data=json.dumps(body).encode(),headers={'x-goog-api-key':api_key,'Content-Type':'application/json','Api-Revision':'2026-05-20'},method='POST')
     try:
         with opener(request,timeout=300)as response:result=json.load(response)
@@ -78,11 +87,26 @@ def encode_image(encoded):
     except Exception:raise JobError('invalid_image','Ảnh trả về chưa hợp lệ hoặc vượt kích thước hỗ trợ.')from None
     raise JobError('invalid_image','Ảnh trả về vượt 5 MB. Hãy chọn độ phân giải 1K.')
 
-def generate_cloudflare(api_key,prompt,resolution,account,opener=urllib.request.urlopen):
+def generate_cloudflare(api_key,prompt,resolution,account,opener=urllib.request.urlopen,references=()):
     if not re.fullmatch(r'[a-fA-F0-9]{32}',account):raise JobError('missing_api_key','Cần CLOUDFLARE_ACCOUNT_ID hợp lệ trong GitHub Secrets.')
     width,height=(1024,576)if resolution=='1K'else(2048,1152)
-    body={'prompt':prompt,'width':width,'height':height,'num_steps':20,'guidance':4.5}
-    request=urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/'+CF_MODEL,data=json.dumps(body).encode(),headers={'Authorization':'Bearer '+api_key,'Content-Type':'application/json'},method='POST')
+    model=CF_MODEL
+    if references:
+        from PIL import Image
+        import io
+        if len(references)>4:raise JobError('invalid_reference','Cloudflare nhận tối đa 4 ảnh tham chiếu.')
+        model=CF_REFERENCE_MODEL
+        if resolution=='2K':width,height=1920,1080
+        boundary='lagucci-'+uuid.uuid4().hex;chunks=[]
+        for name,value in [('prompt',reference_prompt(prompt,references)),('width',str(width)),('height',str(height))]:chunks.append(('--'+boundary+'\r\nContent-Disposition: form-data; name="'+name+'"\r\n\r\n'+value+'\r\n').encode())
+        for index,ref in enumerate(references):
+            with Image.open(io.BytesIO(ref['data']))as image:
+                image.load();image.thumbnail((512,512));converted=io.BytesIO();image.convert('RGB').save(converted,format='PNG');raw=converted.getvalue()
+            chunks.extend([('--'+boundary+'\r\nContent-Disposition: form-data; name="input_image_'+str(index)+'"; filename="reference-'+str(index+1)+'.png"\r\nContent-Type: image/png\r\n\r\n').encode(),raw,b'\r\n'])
+        chunks.append(('--'+boundary+'--\r\n').encode());body=b''.join(chunks);content_type='multipart/form-data; boundary='+boundary
+    else:
+        body=json.dumps({'prompt':prompt,'width':width,'height':height,'num_steps':20,'guidance':4.5}).encode();content_type='application/json'
+    request=urllib.request.Request('https://api.cloudflare.com/client/v4/accounts/'+account+'/ai/run/'+model,data=body,headers={'Authorization':'Bearer '+api_key,'Content-Type':content_type},method='POST')
     try:
         with opener(request,timeout=300)as response:result=json.load(response)
     except urllib.error.HTTPError as exc:
@@ -106,6 +130,29 @@ class GitHubResults:
     def read(self,request_id):
         entry=self.request('/contents/ai-results/'+request_id+'/result.json?ref='+RESULT_BRANCH,missing=True)
         return json.loads(base64.b64decode(entry['content']))if entry else None
+    def read_references(self,request_id,commit,provider):
+        from PIL import Image
+        import io
+        if not re.fullmatch(r'[a-f0-9]{40}',commit):raise JobError('invalid_reference','Phiên ảnh tham chiếu chưa hợp lệ.')
+        entry=self.request('/contents/ai-inputs/'+request_id+'/references.json?ref='+commit)
+        try:
+            manifest=json.loads(base64.b64decode(entry['content'],validate=False))
+            refs=manifest['references']
+            if manifest['request_id']!=request_id or not isinstance(refs,list)or not 1<=len(refs)<=(4 if provider=='cloudflare'else 6):raise ValueError()
+            images=[]
+            for ref in refs:
+                if not isinstance(ref.get('label'),str)or not 1<=len(ref['label'])<=300 or ref.get('mime')!='image/webp'or not re.fullmatch(r'[a-f0-9]{40}',ref.get('sha',''))or not re.fullmatch(r'[a-f0-9]{64}',ref.get('sha256',''))or type(ref.get('bytes'))is not int or not 1<=ref['bytes']<=1024*1024:raise ValueError()
+                blob=self.request('/git/blobs/'+ref['sha'])
+                if blob.get('encoding')!='base64':raise ValueError()
+                raw=base64.b64decode(re.sub(r'\s','',blob['content']),validate=True)
+                if len(raw)!=ref['bytes']or hashlib.sha256(raw).hexdigest()!=ref['sha256']:raise ValueError()
+                with Image.open(io.BytesIO(raw))as image:
+                    if image.format!='WEBP'or image.width>1536 or image.height>1536:raise ValueError()
+                    image.verify()
+                images.append({'label':ref['label'],'mime':ref['mime'],'data':raw})
+            return images
+        except JobError:raise
+        except Exception:raise JobError('invalid_reference','Ảnh tham chiếu không hợp lệ, bị thay đổi hoặc vượt giới hạn. Chọn lại ảnh rồi tạo yêu cầu mới.')from None
     def save(self,result,image=None):
         # Only retry storage writes. Image generation is never automatically replayed.
         for attempt in range(3):
@@ -150,8 +197,13 @@ def run_job(event,repository,key,store,model=MODEL,generator=generate_image,outp
         if not re.fullmatch(r'[A-Za-z0-9_.-]{8,512}',key):raise JobError('invalid_api_key','Khóa API chứa ký tự không hợp lệ. Sửa secret, chỉ dán giá trị token, không dán câu lệnh hoặc dòng Authorization.')
         if operation=='check':result['status']='ready'
         else:
+            reference_commit=event.get('inputs',{}).get('reference_commit','')
+            references=store.read_references(request_id,reference_commit,provider)if reference_commit else []
+            result['reference_count']=len(references)
+            if provider=='cloudflare'and references:result['model']=CF_REFERENCE_MODEL
             result.update(status='generating',api_called=True);store.save(result)
-            raw=cloudflare_generator(key,prompt,resolution,cloudflare_account)if provider=='cloudflare'else generator(key,prompt,resolution,model)
+            kwargs={'references':references}if references else {}
+            raw=cloudflare_generator(key,prompt,resolution,cloudflare_account,**kwargs)if provider=='cloudflare'else generator(key,prompt,resolution,model,**kwargs)
             result['status']='succeeded';(output/'cover.webp').write_bytes(raw)
     except JobError as exc:result.update(status='failed',error={'code':exc.code,'message':str(exc)})
     except Exception:result.update(status='failed',error={'code':'request_uncertain','message':'Chưa xác nhận được kết quả dịch vụ ảnh. Kiểm tra lượt dùng trước khi tạo yêu cầu mới.'})
