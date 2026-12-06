@@ -1,0 +1,11 @@
+{
+  "request_id": "3b623759-fffa-43b9-a109-3d8f9781e8fd",
+  "operation": "generate",
+  "provider": "cloudflare",
+  "resolution": "1K",
+  "model": "@cf/leonardo/lucid-origin",
+  "size": "16:9",
+  "created_at": "2026-12-06T06:30:22.108667+00:00",
+  "api_called": true,
+  "status": "generating"
+}
