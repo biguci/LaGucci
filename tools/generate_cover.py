@@ -131,6 +131,7 @@ class GitHubResults:
 
 def run_job(event,repository,key,store,model=MODEL,generator=generate_image,output=Path('ai-output'),cloudflare_account='',cloudflare_generator=generate_cloudflare):
     request_id,operation,resolution,prompt=validate_event(event,repository)
+    key=key.strip();cloudflare_account=cloudflare_account.strip()
     provider=event.get('inputs',{}).get('provider','gemini')
     if provider not in('gemini','cloudflare'):raise JobError('invalid_provider','Dịch vụ tạo ảnh chưa hợp lệ.')
     if provider=='gemini'and not re.fullmatch(r'gemini-[a-zA-Z0-9.\-]{1,70}',model):raise JobError('invalid_model','Tên model tạo ảnh chưa hợp lệ.')
@@ -146,12 +147,14 @@ def run_job(event,repository,key,store,model=MODEL,generator=generate_image,outp
     try:
         if provider=='cloudflare'and(not key or not re.fullmatch(r'[a-fA-F0-9]{32}',cloudflare_account)):raise JobError('missing_api_key','Cần thêm CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID trong GitHub Secrets. Mở hướng dẫn Cloudflare bên dưới.')
         if not key:raise JobError('missing_api_key','Chưa có GEMINI_API_KEY trong GitHub Secrets. Mở hướng dẫn thiết lập Gemini trên website.')
+        if not re.fullmatch(r'[A-Za-z0-9_.-]{8,512}',key):raise JobError('invalid_api_key','Khóa API chứa ký tự không hợp lệ. Sửa secret, chỉ dán giá trị token, không dán câu lệnh hoặc dòng Authorization.')
         if operation=='check':result['status']='ready'
         else:
             result.update(status='generating',api_called=True);store.save(result)
             raw=cloudflare_generator(key,prompt,resolution,cloudflare_account)if provider=='cloudflare'else generator(key,prompt,resolution,model)
             result['status']='succeeded';(output/'cover.webp').write_bytes(raw)
     except JobError as exc:result.update(status='failed',error={'code':exc.code,'message':str(exc)})
+    except Exception:result.update(status='failed',error={'code':'request_uncertain','message':'Chưa xác nhận được kết quả dịch vụ ảnh. Kiểm tra lượt dùng trước khi tạo yêu cầu mới.'})
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),'utf8')
     store.save(result,raw)
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),'utf8')
@@ -166,3 +169,4 @@ if __name__=='__main__':
         print('LaGucci AI job:',result['status'])
         if result['status']=='failed':raise SystemExit(1)
     except JobError as exc:print('LaGucci AI:',str(exc));raise SystemExit(1)
+    except Exception:print('LaGucci AI: Backend chưa hoàn tất. Xem artifact kết quả; không tự tạo lại yêu cầu.');raise SystemExit(1)

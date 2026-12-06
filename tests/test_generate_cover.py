@@ -74,5 +74,13 @@ class CoverJobs(unittest.TestCase):
             body=json.loads(request.data);self.assertEqual((body['width'],body['height']),(1024,576));self.assertNotIn('private-test-secret',str(body))
             return io.BytesIO(json.dumps({'success':True,'result':{'image':base64.b64encode(output.getvalue()).decode()}}).encode())
         result=generate_cloudflare('private-test-secret','LaGucci','1K','a'*32,opener=opener);self.assertEqual(result[8:12],b'WEBP')
+    def test_secret_trailing_newlines_are_removed_and_embedded_headers_rejected(self):
+        with tempfile.TemporaryDirectory()as directory:
+            event=self.event();event['inputs']['provider']='cloudflare';generator=Mock(return_value=b'webp')
+            result=run_job(event,'biguci/LaGucci','  test-only\r\n',Store(),cloudflare_account='a'*32+'\n',cloudflare_generator=generator,output=Path(directory))
+            self.assertEqual(result['status'],'succeeded');self.assertEqual(generator.call_args.args[0],'test-only')
+            event=self.event();event['inputs']['provider']='cloudflare';generator.reset_mock()
+            result=run_job(event,'biguci/LaGucci','bad\nprivate-secret',Store(),cloudflare_account='a'*32,cloudflare_generator=generator,output=Path(directory))
+            self.assertEqual(result['error']['code'],'invalid_api_key');self.assertFalse(result['api_called']);self.assertNotIn('private-secret',json.dumps(result));generator.assert_not_called()
 
 if __name__=='__main__':unittest.main()
