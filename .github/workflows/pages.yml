@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 concurrency:
@@ -31,6 +32,17 @@ jobs:
         with:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: public
+      - name: Wait for Pages artifact metadata
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const expected = `github-pages-${context.runId}-${process.env.GITHUB_RUN_ATTEMPT}`;
+            for (let attempt = 0; attempt < 12; attempt++) {
+              const { data } = await github.rest.actions.listWorkflowRunArtifacts({ ...context.repo, run_id: context.runId, per_page: 100 });
+              if (data.artifacts.some(artifact => artifact.name === expected && !artifact.expired)) return;
+              await new Promise(resolve => setTimeout(resolve, 5000));
+            }
+            throw new Error('Pages artifact metadata is not ready. Retry this deployment; no file reupload is needed.');
       - name: Publish
         id: deployment
         uses: actions/deploy-pages@v4
