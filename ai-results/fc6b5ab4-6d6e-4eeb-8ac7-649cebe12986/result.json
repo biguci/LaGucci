@@ -1,0 +1,10 @@
+{
+  "request_id": "fc6b5ab4-6d6e-4eeb-8ac7-649cebe12986",
+  "operation": "generate",
+  "resolution": "1K",
+  "model": "gemini-nano-banana-2.1",
+  "size": "16:9",
+  "created_at": "2026-12-06T05:53:29.512001+00:00",
+  "api_called": true,
+  "status": "generating"
+}
