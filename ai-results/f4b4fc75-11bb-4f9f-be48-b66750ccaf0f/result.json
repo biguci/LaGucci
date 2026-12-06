@@ -7,5 +7,12 @@
   "size": "16:9",
   "created_at": "2026-12-06T06:33:59.733205+00:00",
   "api_called": true,
-  "status": "generating"
+  "status": "succeeded",
+  "image": {
+    "sha": "f9664eabca00a29c9264662f29416eabe2bc13ec",
+    "sha256": "a319bd3adcd57d4c6b9c3b9c11795658fd8ffc0d02fb056d43e641e02a456c47",
+    "bytes": 151594,
+    "mime": "image/webp",
+    "path": "ai-results/f4b4fc75-11bb-4f9f-be48-b66750ccaf0f/cover.webp"
+  }
 }
