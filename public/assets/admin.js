@@ -1,12 +1,9 @@
 import {$,node,safeURL,bytes,validateData,cover,toast,downloadBlob} from './core.js';
 import {makeZip} from './zip.js';
 import {GitHubAdmin,referencedFiles} from './github-admin.js';
-import {createCoverStudio} from './cover-prompt-ui.js';
-import {ImageJobs} from './image-jobs.js';
 import {publicationState,retryPublication} from './publication-status.js';
 const KEY='lagucci-pack-studio-v1';let data=null,current=-1,dirty=false,pending=new Map(),missingFiles=new Set(),fileMeta={},objectURLs=new Map();
 let client=null,baseSha=null,publishing=false,watchId=0,lastPublication=null,failedDeployment=null;
-const coverStudio=createCoverStudio({getCurrentPack(){if(current<0||!data)return null;return {...data.packs[current],skinsText:$('skinRows').value,skinCount:Number($('skinCount').value)||1,version:$('version').value,camera:Number($('camera').value),tags:$('tags').value.split(',').map(s=>s.trim())};},chooseImage:()=>$('coverFile').click(),getImageService:()=>client?new ImageJobs(client):null,applyImage:file=>chooseCover(file)});
 const fields=['title','packId','subtitle','description','version','gameVersion','quality','skinCount','camera','date','theme','tags','coverImage','zipUrl','f3105Url','notes','skinRows','published','featured'];
 function status(message){$('draftStatus').textContent=message;}
 function normalizeCatalog(catalog){catalog.packs=catalog.packs.filter(pack=>pack.quality!=='low');for(const pack of catalog.packs)delete pack.backup;return catalog;}
@@ -28,7 +25,7 @@ function select(i){
   $('published').checked=p.published!==false;$('packId').value=p.id;$('tags').value=(p.tags||[]).join(', ');$('notes').value=(p.notes||[]).join('\n');
   $('skinRows').value=(p.skins||[]).map(s=>`${s.hero_name||'Tướng '+s.hero_id} | ${s.skin_name||''}${s.config_id?' | '+s.config_id:''}`).join('\n');
   for(const [slot,format]of [['zip','zip'],['f3105','3105']]){const f=p.files.find(f=>f.format===format);$(slot+'Url').value=f?.url||'';fileMeta[slot]=f?{...f}:{};$(slot+'Info').textContent=f?.bytes?bytes(f.bytes):'';}
-  $('editorTitle').textContent='Chỉnh sửa · '+p.title;visibilityNotice();preview();coverStudio.load(p);
+  $('editorTitle').textContent='Chỉnh sửa · '+p.title;visibilityNotice();preview();
 }
 function fail(message){$('editorError').textContent=message;$('editorError').hidden=false;toast(message);}
 function saveCurrent(){
@@ -122,7 +119,7 @@ $('adminLoginForm').onsubmit=async event=>{
 };
 $('adminLogout').onclick=()=>{
   if(publishing)return;if(data)persist();client?.logout();client=null;baseSha=null;data=null;current=-1;dirty=false;pending.clear();missingFiles.clear();watchId++;lastPublication=null;failedDeployment=null;$('retryDeployment').hidden=true;
-  for(const url of objectURLs.values())URL.revokeObjectURL(url);objectURLs.clear();coverStudio.reset();$('adminWorkspace').hidden=true;$('loginGate').hidden=false;$('adminToken').value='';$('loginError').hidden=true;$('adminToken').focus();toast('Đã đăng xuất quản trị.');
+  for(const url of objectURLs.values())URL.revokeObjectURL(url);objectURLs.clear();$('adminWorkspace').hidden=true;$('loginGate').hidden=false;$('adminToken').value='';$('loginError').hidden=true;$('adminToken').focus();toast('Đã đăng xuất quản trị.');
 };
 $('publishDirect').onclick=async()=>{
   if(publishing||!client||!data||!saveCurrent())return;

@@ -27,55 +27,11 @@ Hướng dẫn chính thức: https://docs.github.com/en/authentication/keeping-
 7. Pack mới mặc định bật Hiển thị trên website. Nếu bỏ dấu chọn, pack được lưu trên GitHub nhưng khách không thấy.
 8. Nếu file đã lên GitHub nhưng Pages triển khai lỗi, bấm Thử triển khai lại. Không cần chọn hay tải file lại.
 
-TẠO ẢNH BÌA AI TRỰC TIẾP
-Cloudflare là lựa chọn mặc định, dùng model @cf/leonardo/lucid-origin:
-- Tạo tài khoản tại https://dash.cloudflare.com/sign-up và dùng gói Workers Free.
-- Workers AI > Use REST API > Create a Workers AI API Token. Lưu API Token và Account ID.
-- Tạo hai repository secrets tại https://github.com/biguci/LaGucci/settings/secrets/actions:
-  CLOUDFLARE_API_TOKEN và CLOUDFLARE_ACCOUNT_ID.
-- Cloudflare Free có 10.000 Neurons/ngày dùng chung cho tài khoản, đặt lại lúc 00:00 UTC (07:00 Việt Nam).
-- Hết hạn mức trên Free sẽ báo lỗi; trên gói Paid có thể phát sinh phí. Không tự chuyển sang Gemini khi hết hạn mức.
-- Chọn 1K để dùng ít hạn mức hơn 2K. Chất lượng/độ giống skin phụ thuộc model, không cam kết ảnh giống tài nguyên gốc.
-- Hướng dẫn: https://developers.cloudflare.com/workers-ai/get-started/rest-api/
-- Hạn mức: https://developers.cloudflare.com/workers-ai/platform/pricing/
-
-Gemini vẫn là lựa chọn tùy chọn, cần Billing của Google:
-Thiết lập một lần:
-- Tạo khóa mới tại https://aistudio.google.com/api-keys. Thu hồi khóa nếu đã gửi trong chat.
-- Mở https://github.com/biguci/LaGucci/settings/secrets/actions > New repository secret.
-- Name: GEMINI_API_KEY. Secret: dán khóa Gemini mới rồi Add secret.
-- Khóa chỉ dùng trong GitHub Actions; không dán vào website, source hoặc chat.
-- Model mặc định: gemini-nano-banana-2.1. Có thể đổi qua repository variable GEMINI_IMAGE_MODEL.
-- Các model ảnh có thể cần bật Google Billing; mỗi lần Tạo ảnh AI sử dụng hạn mức API của chủ khóa.
-- Token đăng nhập quản trị GitHub cần Contents: Read and write và Actions: Read and write.
-
-1. Trong phần Ảnh bìa, mở Tạo ảnh bìa AI.
-2. Bấm Lấy danh sách bài đang sửa hoặc dán list, mỗi dòng một skin.
-   Ví dụ: Billow | Okarun | 59903 hoặc Nakroth — Killua.
-3. Chọn bố cục: Pack lớn, Đội hình AOV × HOK, Hot Pick, hoặc Poster một skin.
-4. Chọn 1–6 skin nổi bật hoặc dùng nút Chọn ngẫu nhiên. Poster dùng 1 skin.
-5. Prompt tự cập nhật; tổng số skin trên ảnh tính theo toàn bộ danh sách.
-6. Chọn độ phân giải 1K hoặc 2K, bấm Tạo ảnh AI rồi chờ kết quả ngay trên trang.
-7. Bấm Dùng làm ảnh bìa, chỉnh bài và Đăng lên website khi sẵn sàng.
-8. Có thể tải ảnh WebP về máy. Prompt tự tạo vẫn có nút sao chép/tải .txt khi cần.
-Kiểm tra cấu hình chỉ kiểm tra secret đã tồn tại, không gọi API ảnh và không xác minh hạn mức/quyền model.
-Cấu hình và mã yêu cầu được nhớ theo pack trên trình duyệt. Sau khi tải lại trang cần đăng nhập GitHub lại.
-Backend không tự gọi lại dịch vụ tạo ảnh khi mất kết nối; dùng Kiểm tra lại kết quả để theo dõi yêu cầu cũ.
-Kết quả ở nhánh codex/lagucci-ai-results và artifact 7 ngày; chọn dùng ảnh chưa tự đăng bài lên main.
-ẢNH SKIN GỐC LÀM THAM CHIẾU
-- Bật Dùng ảnh tham chiếu để bám đúng ngoại hình (mặc định bật).
-- Chọn skin nổi bật rồi tải đúng một ảnh JPG, PNG hoặc WebP cho mỗi skin trong mục Ảnh skin gốc.
-- Chọn ảnh rõ mặt, trang phục và vũ khí; tối đa 10 MB mỗi ảnh gốc. Website chuẩn hóa ảnh thành WebP dưới 1 MB.
-- Khi bật tham chiếu, thiếu ảnh của bất kỳ skin nào sẽ chặn tạo ảnh, không tự đổi sang tạo nhân vật bằng tên.
-- Cloudflare tự dùng FLUX.2 Klein 4B: tối đa 4 ảnh, ảnh đầu vào thu về tối đa 512 px theo giới hạn model. Đầu ra 1K: 1024 × 576; mức 2K: 1920 × 1080.
-- Gemini nhận tối đa 6 ảnh trong giao diện; vẫn cần khóa Google có quyền/quota tạo ảnh.
-- Backend gửi nội dung ảnh thật cùng tên skin, yêu cầu giữ mặt, tóc, màu sắc, trang phục và vũ khí. AI vẫn có thể vẽ sai chi tiết; xem kết quả trước khi dùng làm bìa.
-- Đổi pack trong cùng phiên vẫn giữ ảnh đã chọn. Tải lại trang hoặc đăng xuất cần chọn lại ảnh.
-- Ảnh chỉ được tải lên nhánh codex/lagucci-ai-inputs của repository công khai khi bấm Tạo ảnh AI; không tự đăng chúng lên trang pack.
-- Yêu cầu AI dùng mã commit cố định, kiểm tra SHA-256 và định dạng ảnh trước khi gửi cho model.
-- Có thể bỏ dấu Dùng ảnh tham chiếu để dùng lại chế độ chỉ nhập tên skin.
-- Tài liệu: https://developers.cloudflare.com/changelog/post/2026-01-15-flux-2-klein-4b-workers-ai/
-Tài liệu: https://aistudio.google.com/docs/image-generation
+ẢNH BÌA
+1. Trong phần Ảnh bìa, bấm Chọn ảnh để tải JPG, PNG, WebP hoặc GIF từ máy (tối đa 5 MB).
+2. Hoặc dán link HTTPS của ảnh vào ô Đường dẫn ảnh bìa.
+3. Xem ảnh trước khi bấm Đăng lên website. Ảnh mới chỉ được đăng khi bạn xuất bản bài.
+4. Để trống đường dẫn để dùng ảnh ghép LaGucci mặc định.
 
 GIỚI HẠN VÀ BẢN NHÁP
 - ZIP / .3105 tối đa 90 MB mỗi file. Ảnh JPG, PNG, WebP, GIF tối đa 5 MB.
@@ -92,7 +48,6 @@ public/data/packs.json   Danh sách và metadata pack.
 public/downloads/        File tải xuống được tham chiếu trong danh sách.
 public/assets/           Giao diện, ảnh và font đã đóng gói, không cần CDN.
 .github/workflows/pages.yml  Tự kiểm tra và triển khai Pages khi push main.
-.github/workflows/generate-cover.yml  Backend Cloudflare/Gemini chỉ cho biguci.
 
 CHẠY TRÊN MÁY
 python tools/preview.py

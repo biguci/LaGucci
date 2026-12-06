@@ -39,7 +39,6 @@ try{
   // The catalog/editor test uses an isolated GitHub fixture; real API publication
   // is verified separately on a QA branch with the owner's authorized credential.
   const adminToken='browser_fixture_admin_token_only';
-  const generatedBytes=await fs.readFile('public/assets/landscape.webp'),generatedSHA=createHash('sha1').update('blob '+generatedBytes.length+'\0').update(generatedBytes).digest('hex');let imageJob=null,referenceManifest=null;
   await page.route('https://api.github.com/**',async route=>{
     const request=route.request(),url=new URL(request.url());let data;
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
@@ -47,15 +46,7 @@ try{
     if(request.headers().authorization!=='Bearer '+adminToken)return route.fulfill({status:401,headers,json:{message:'Bad credentials'}});
     if(url.pathname==='/user')data={login:'biguci'};
     else if(url.pathname==='/repos/biguci/LaGucci')data={full_name:'biguci/LaGucci',permissions:{push:true}};
-    else if(url.pathname.endsWith('/actions/workflows/generate-cover.yml/dispatches')){imageJob=JSON.parse(request.postData()).inputs;return route.fulfill({status:204,headers});}
-    else if(url.pathname.endsWith('/actions/workflows/generate-cover.yml'))data={id:1};
-    else if(url.pathname.includes('/contents/ai-results/')){const result={request_id:imageJob.request_id,status:imageJob.operation==='check'?'ready':'succeeded',image:{sha:generatedSHA,sha256:createHash('sha256').update(generatedBytes).digest('hex'),bytes:generatedBytes.length,mime:'image/webp'}};data={content:Buffer.from(JSON.stringify(result)).toString('base64')};}
-    else if(url.pathname.endsWith('/git/blobs/'+generatedSHA))data={encoding:'base64',content:generatedBytes.toString('base64')};
-    else if(url.pathname.endsWith('/git/blobs')){const body=JSON.parse(request.postData()),raw=Buffer.from(body.content,body.encoding==='base64'?'base64':'utf8');try{const item=JSON.parse(raw.toString());if(item.references)referenceManifest=item;}catch{}data={sha:createHash('sha1').update('blob '+raw.length+'\0').update(raw).digest('hex')};}
-    else if(url.pathname.endsWith('/git/commits/fixture-head'))data={tree:{sha:'fixture-tree'}};
-    else if(url.pathname.endsWith('/git/trees'))data={sha:'b'.repeat(40)};
-    else if(url.pathname.endsWith('/git/commits'))data={sha:'c'.repeat(40)};
-    else if(url.pathname.includes('/git/refs/heads/'))data={};
+    else if(url.pathname.endsWith('/git/blobs'))data={sha:'empty-blob'};
     else if(url.pathname.includes('/git/ref/heads/'))data={object:{sha:'fixture-head'}};
     else if(url.pathname.includes('/contents/'))data={sha:'fixture-catalog',encoding:'base64',content:Buffer.from(JSON.stringify(manifest)).toString('base64')};
     else throw Error('Unexpected fixture request '+url.pathname);
@@ -63,20 +54,12 @@ try{
   });
   async function login(){await page.locator('#adminToken').fill(adminToken);await page.locator('#adminLoginButton').click();await page.waitForFunction(()=>!document.querySelector('#adminWorkspace').hidden||!document.querySelector('#loginError').hidden);assert.equal(await page.locator('#loginError').isVisible(),false,await page.locator('#loginError').textContent());}
   await page.goto(base+'admin.html');assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await page.locator('#adminToken').fill('invalid_token_for_fixture_only');await page.locator('#adminLoginButton').click();await page.locator('#loginError').waitFor();assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await login();
-  await page.locator('#coverAIStudio > summary').click();await page.locator('#loadPackSkins').click();assert.equal(await page.locator('#aiSkinPicker input').count(),manifest.packs[0].skins.length);assert.match(await page.locator('#aiPromptOutput').inputValue(),/20 SKIN/);
-  await page.locator('#aiPickCount').selectOption('4');await page.locator('#randomCoverSkins').click();assert.equal(await page.locator('#aiSkinPicker input:checked').count(),4);
-  await page.locator('#aiLayout').selectOption('portrait');assert.equal(await page.locator('#aiSkinPicker input:checked').count(),1);
-  await page.locator('#aiSkinList').fill('Billow | Okarun | 59903\nNakroth — Killua (15012)\n[HOK] Edras: Vấn Tâm Kiếm');await page.locator('#aiLayout').selectOption('hotpick');await page.locator('#aiGame').selectOption('AOV + HOK');await page.locator('#aiCountAuto').uncheck();await page.locator('#aiCount').fill('120');
-  const generated=await page.locator('#aiPromptOutput').inputValue();assert.match(generated,/120 SKIN/);assert.match(generated,/HOT PICK/);assert.match(generated,/LaGucci/);assert.match(generated,/Billow — Okarun/);assert.ok(!generated.includes(adminToken));
-  assert.equal(await page.locator('#aiProvider').inputValue(),'cloudflare');assert.equal(await page.locator('#aiUseReferences').isChecked(),true);
-  await page.locator('#generateAICover').click();assert.match(await page.locator('#aiJobStatus').textContent(),/Cần tải ảnh gốc/);assert.equal(imageJob,null);
-  await page.locator('#aiReferenceList input[type=file]').first().setInputFiles('public/assets/billow.jpg');await page.waitForFunction(()=>document.querySelector('#aiReferenceStatus').textContent.startsWith('1/1'));assert.equal(await page.locator('#aiReferenceList img').count(),1);
-  await page.locator('#generateAICover').click();await page.locator('#aiGeneratedResult').waitFor();await page.locator('#useGeneratedCover').click();assert.match(await page.locator('#coverImage').inputValue(),/LaGucci-AI-.*\.webp/);assert.equal(imageJob.operation,'generate');assert.equal(imageJob.provider,'cloudflare');assert.equal(imageJob.reference_commit,'c'.repeat(40));assert.equal(referenceManifest.references[0].label,'Billow — Okarun');assert.equal(referenceManifest.request_id,imageJob.request_id);
-  await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__coverPromptCopied=text;}}}));await page.locator('#copyCoverPrompt').click();assert.equal(await page.evaluate(()=>window.__coverPromptCopied),generated);
-  const promptDownloadEvent=page.waitForEvent('download');await page.locator('#downloadCoverPrompt').click();const promptDownload=await promptDownloadEvent;await promptDownload.saveAs('.qa/cover-prompt.txt');assert.equal(await fs.readFile('.qa/cover-prompt.txt','utf8'),generated);
-  const coverChooser=page.waitForEvent('filechooser');await page.locator('#chooseAICover').click();await (await coverChooser).setFiles('public/assets/airi.jpg');assert.match(await page.locator('#coverImage').inputValue(),/^assets\/user\//);
-  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'AI prompt mobile overflow');await page.locator('#coverAIStudio').screenshot({path:'.qa/cover-studio-mobile.png'});
-  await page.waitForFunction(()=>localStorage.getItem('lagucci-cover-prompts-v1')?.includes('120'));await page.locator('#adminList button').nth(1).click();assert.equal(await page.locator('#aiReferenceList img').count(),0);await page.locator('#adminList button').first().click();assert.match(await page.locator('#aiPromptOutput').inputValue(),/120 SKIN/);assert.equal(await page.locator('#aiReferenceList img').count(),1);
+  assert.equal(await page.locator('#coverAIStudio').count(),0);
+  assert.equal(await page.getByRole('button',{name:'Tạo ảnh AI',exact:true}).count(),0);
+  await page.locator('#coverFile').setInputFiles('public/assets/airi.jpg');assert.match(await page.locator('#coverImage').inputValue(),/^assets\/user\//);
+  await page.waitForFunction(()=>document.querySelector('#coverPreview img')?.naturalWidth>0);
+  await page.locator('#coverImage').fill(base+'assets/airi.jpg');assert.equal(await page.locator('#coverPreview img').getAttribute('src'),base+'assets/airi.jpg');
+  await page.waitForFunction(()=>document.querySelector('#coverPreview img')?.naturalWidth>0);
   await page.locator('#newPack').click();
   assert.equal(await page.locator('#published').isChecked(),true);assert.match(await page.locator('#visibilityNotice').textContent(),/hiển thị công khai/);assert.equal(await page.locator('#backupFile').isVisible(),false);
   await page.locator('#title').fill('Pack QA Tiếng Việt');await page.locator('#packId').fill('qa-tieng-viet');await page.locator('#published').check();
@@ -94,6 +77,6 @@ try{
   await page.goto(base);await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('.pack-card').count(),2);
   const reducedContext=await browser.newContext({reducedMotion:'reduce'}),reduced=await reducedContext.newPage();await reduced.goto(base);await reduced.locator('.pack-card').first().waitFor();assert.equal(await reduced.locator('#motionToggle').getAttribute('aria-pressed'),'false');await reducedContext.close();
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,admin_auth_fixture_gate:true,token_not_stored:true,cover_prompt_templates:true,random_featured_skins:true,generated_cover_selection_fixture:true,prompt_copy_download_and_cover_picker:true,cover_prompt_prefs_restored:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
+  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,admin_auth_fixture_gate:true,token_not_stored:true,ai_controls_removed:true,manual_cover_upload_and_url:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
   await fs.writeFile('.qa/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }finally{await browser.close();}
