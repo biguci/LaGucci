@@ -6,5 +6,9 @@
   "size": "16:9",
   "created_at": "2026-12-06T05:53:29.512001+00:00",
   "api_called": true,
-  "status": "generating"
+  "status": "failed",
+  "error": {
+    "code": "quota_exceeded",
+    "message": "Hạn mức Gemini chưa đủ hoặc đang bị giới hạn. Kiểm tra Usage và Billing trong Google AI Studio."
+  }
 }
