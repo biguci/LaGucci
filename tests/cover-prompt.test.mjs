@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {parseSkins,randomSelection,buildCoverPrompt,LAYOUTS} from '../public/assets/cover-prompt.js';
+import {parseSkins,randomSelection,buildCoverPrompt,buildCloudflarePrompt,LAYOUTS} from '../public/assets/cover-prompt.js';
+
+test('Cloudflare uses a compact English cover brief with the selected skins and exact count',()=>{
+  const rows=parseSkins('Hayate | Thứ nguyên vệ thần | 13215\nBillow | Okarun | 59903');
+  const prompt=buildCloudflarePrompt({rows,selected:rows.map(row=>row.key),layout:'hotpick',count:25,headline:'MOD PACK',version:'R17',game:'AOV',badges:'iOS, ZIP, .3105'});
+  assert.match(prompt,/25 SKIN/);assert.match(prompt,/Hayate — Thứ nguyên vệ thần/);assert.match(prompt,/Billow — Okarun/);assert.match(prompt,/TYPOGRAPHY/);assert.ok(prompt.length<2500);
+});
 
 test('Skin lists accept editor rows, Vietnamese separators, IDs and HOK labels',()=>{
   const rows=parseSkins('1. Billow | Okarun | 59903\n• Nakroth — Killua (15012)\n[HOK] Edras: Vấn Tâm Kiếm\nHayate - Thứ nguyên vệ thần - 13215\nViolet: Quán quân 2026\nBillow | OKARUN | 59903');

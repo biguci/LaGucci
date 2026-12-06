@@ -66,3 +66,20 @@ HOÀN THIỆN
 Kiểm tra bố cục gọn, gương mặt sắc nét, bàn tay và vũ khí hợp lý; nhân vật chủ lực nổi bật. Hiệu ứng hỗ trợ nhân vật và typography, tránh che tiêu đề. Xuất một ảnh bìa hoàn chỉnh phù hợp phong cách thumbnail mod skin.
 `;
 }
+
+export function buildCloudflarePrompt(config){
+  // Keep the same validation as the detailed Gemini brief, then use a shorter
+  // English composition brief for Lucid Origin. Skin names remain quoted data.
+  buildCoverPrompt(config);
+  const {rows,selected,layout='mosaic',count,headline='MOD PACK',version='',game='AOV',badges=''}=config;
+  const featured=selected.map(key=>rows.find(row=>row.key===key)).filter(Boolean);
+  const title=layout==='portrait'?featured[0].hero||'MOD SKIN':headline||'MOD PACK';
+  const subtitle=layout==='portrait'?featured[0].skin:Number(count)+' SKIN';
+  const composition=layout==='portrait'?'One main character on the right; typography on the left.':layout==='squad'?'Separate diagonal character panels around a large central title.':layout==='mosaic'?'Main character on the right, supporting characters across the top, a large title on the left.':'Several distinct characters in an arc around a large central title. Dynamic diagonal energy trails.';
+  return `Create a finished landscape 16:9 gaming thumbnail for the LaGucci AOV / Honor of Kings skin pack. This is a graphic poster with prominent typography, NOT a single unlabelled character illustration.
+COMPOSITION: ${composition}
+FEATURED CHARACTERS, each with a distinct outfit and weapon: ${featured.map(row=>JSON.stringify(row.label)).join('; ')}. First character is the lead. Use the named skin designs as closely as possible; do not merge characters into one.
+STYLE: Premium MOBA splash art, anime fantasy action, sharp faces, cinematic rim lighting, electric purple, cyan and metallic gold. Layered foreground, characters and background. Keep faces clear and all text inside a 6% safe margin.
+TYPOGRAPHY: Render these exact words legibly in bold 3D outlined letters. Small top-left logo: "LaGucci". Huge main headline: ${JSON.stringify(title)}. Huge secondary headline: ${JSON.stringify(subtitle)}. ${layout==='hotpick'?'Gold accent text: "HOT PICK". ':''}Small labels: ${JSON.stringify([game,version,...badges.split(',')].map(s=>s.trim()).filter(Boolean).join(' | '))}.
+Make the headline and skin count readable at thumbnail size. No other brands, no browser frame, no random extra words. A polished complete promotional cover.`;
+}

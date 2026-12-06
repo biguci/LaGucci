@@ -1,5 +1,5 @@
 import {$,node,toast,downloadBlob} from './core.js';
-import {parseSkins,randomSelection,buildCoverPrompt,LAYOUTS} from './cover-prompt.js';
+import {parseSkins,randomSelection,buildCoverPrompt,buildCloudflarePrompt,LAYOUTS} from './cover-prompt.js';
 import {createImageGeneration} from './image-generation-ui.js';
 const STORAGE='lagucci-cover-prompts-v1';
 export function createCoverStudio({getCurrentPack,chooseImage,getImageService,applyImage}){
@@ -21,7 +21,8 @@ export function createCoverStudio({getCurrentPack,chooseImage,getImageService,ap
     }
     $('aiSelectionSummary').textContent=`${rows.length} skin trong danh sách · ${selected.length} skin nổi bật đã chọn`;
     try{
-      $('aiPromptOutput').value=buildCoverPrompt({rows,selected,layout:$('aiLayout').value,count:$('aiCount').value,headline:$('aiHeadline').value,version:$('aiVersion').value,game:$('aiGame').value,badges:$('aiBadges').value,grid:$('aiGrid').checked});
+      const builder=$('aiProvider').value==='cloudflare'?buildCloudflarePrompt:buildCoverPrompt;
+      $('aiPromptOutput').value=builder({rows,selected,layout:$('aiLayout').value,count:$('aiCount').value,headline:$('aiHeadline').value,version:$('aiVersion').value,game:$('aiGame').value,badges:$('aiBadges').value,grid:$('aiGrid').checked});
       $('aiPromptStatus').textContent='Mô tả đã sẵn sàng cho nút Tạo ảnh AI.';$('copyCoverPrompt').disabled=false;$('downloadCoverPrompt').disabled=false;
     }catch(error){$('aiPromptOutput').value='';$('aiPromptStatus').textContent=rows.length?error.message:'Dán danh sách skin hoặc lấy danh sách từ bài đang sửa.';$('copyCoverPrompt').disabled=true;$('downloadCoverPrompt').disabled=true;}
   }
@@ -34,6 +35,7 @@ export function createCoverStudio({getCurrentPack,chooseImage,getImageService,ap
   }
   for(const id of controls.filter(id=>id!=='aiCount'))$(id).addEventListener('input',()=>{if(id==='aiSkinList')parse();else refresh();persist();});
   $('aiCount').addEventListener('input',()=>{$('aiCountAuto').checked=false;refresh();persist();});
+  $('aiProvider').addEventListener('change',refresh);
   $('loadPackSkins').onclick=()=>{fill(getCurrentPack());persist();};
   $('randomCoverSkins').onclick=()=>{selected=randomSelection(rows,$('aiLayout').value==='portrait'?1:Number($('aiPickCount').value));refresh();persist();};
   $('clearCoverSkins').onclick=()=>{selected=[];refresh();persist();};
