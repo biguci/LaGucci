@@ -1,0 +1,49 @@
+name: Generate LaGucci cover
+run-name: LaGucci AI · ${{ inputs.request_id }}
+on:
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Browser request UUID
+        required: true
+      prompt:
+        description: Image brief
+        required: false
+      resolution:
+        description: Image resolution
+        default: 1K
+        type: choice
+        options: [1K, 2K]
+      operation:
+        description: Generate or check configuration
+        default: generate
+        type: choice
+        options: [generate, check]
+permissions:
+  contents: write
+concurrency:
+  group: lagucci-image-generation
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.actor == 'biguci' && github.repository == 'biguci/LaGucci'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install image encoder
+        run: python3 -m pip install --disable-pip-version-check Pillow==13.0.0
+      - name: Generate and save result
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_IMAGE_MODEL: ${{ vars.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-2.1' }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: python3 tools/generate_cover.py
+      - name: Keep result for recovery
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lagucci-ai-${{ inputs.request_id }}
+          path: ai-output/
+          retention-days: 7
+          if-no-files-found: ignore

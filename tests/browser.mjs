@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import path from 'node:path';
 import {makeZip} from '../public/assets/zip.js';
 const {chromium}=await import(process.env.LAGUCCI_PLAYWRIGHT_MODULE||'playwright-core');
@@ -37,6 +38,7 @@ try{
   // The catalog/editor test uses an isolated GitHub fixture; real API publication
   // is verified separately on a QA branch with the owner's authorized credential.
   const adminToken='browser_fixture_admin_token_only';
+  const generatedBytes=await fs.readFile('public/assets/landscape.webp'),generatedSHA=createHash('sha1').update('blob '+generatedBytes.length+'\0').update(generatedBytes).digest('hex');let imageJob=null;
   await page.route('https://api.github.com/**',async route=>{
     const request=route.request(),url=new URL(request.url());let data;
     const headers={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'GET,POST,PATCH,OPTIONS'};
@@ -44,6 +46,10 @@ try{
     if(request.headers().authorization!=='Bearer '+adminToken)return route.fulfill({status:401,headers,json:{message:'Bad credentials'}});
     if(url.pathname==='/user')data={login:'biguci'};
     else if(url.pathname==='/repos/biguci/LaGucci')data={full_name:'biguci/LaGucci',permissions:{push:true}};
+    else if(url.pathname.endsWith('/actions/workflows/generate-cover.yml/dispatches')){imageJob=JSON.parse(request.postData()).inputs;return route.fulfill({status:204,headers});}
+    else if(url.pathname.endsWith('/actions/workflows/generate-cover.yml'))data={id:1};
+    else if(url.pathname.includes('/contents/ai-results/')){const result={request_id:imageJob.request_id,status:imageJob.operation==='check'?'ready':'succeeded',image:{sha:generatedSHA,sha256:createHash('sha256').update(generatedBytes).digest('hex'),bytes:generatedBytes.length,mime:'image/webp'}};data={content:Buffer.from(JSON.stringify(result)).toString('base64')};}
+    else if(url.pathname.endsWith('/git/blobs/'+generatedSHA))data={encoding:'base64',content:generatedBytes.toString('base64')};
     else if(url.pathname.endsWith('/git/blobs'))data={sha:'empty-blob'};
     else if(url.pathname.includes('/git/ref/heads/'))data={object:{sha:'fixture-head'}};
     else if(url.pathname.includes('/contents/'))data={sha:'fixture-catalog',encoding:'base64',content:Buffer.from(JSON.stringify(manifest)).toString('base64')};
@@ -52,11 +58,12 @@ try{
   });
   async function login(){await page.locator('#adminToken').fill(adminToken);await page.locator('#adminLoginButton').click();await page.waitForFunction(()=>!document.querySelector('#adminWorkspace').hidden||!document.querySelector('#loginError').hidden);assert.equal(await page.locator('#loginError').isVisible(),false,await page.locator('#loginError').textContent());}
   await page.goto(base+'admin.html');assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await page.locator('#adminToken').fill('invalid_token_for_fixture_only');await page.locator('#adminLoginButton').click();await page.locator('#loginError').waitFor();assert.equal(await page.locator('#adminWorkspace').isVisible(),false);await login();
-  await page.locator('#coverAIStudio summary').click();await page.locator('#loadPackSkins').click();assert.equal(await page.locator('#aiSkinPicker input').count(),manifest.packs[0].skins.length);assert.match(await page.locator('#aiPromptOutput').inputValue(),/20 SKIN/);
+  await page.locator('#coverAIStudio > summary').click();await page.locator('#loadPackSkins').click();assert.equal(await page.locator('#aiSkinPicker input').count(),manifest.packs[0].skins.length);assert.match(await page.locator('#aiPromptOutput').inputValue(),/20 SKIN/);
   await page.locator('#aiPickCount').selectOption('4');await page.locator('#randomCoverSkins').click();assert.equal(await page.locator('#aiSkinPicker input:checked').count(),4);
   await page.locator('#aiLayout').selectOption('portrait');assert.equal(await page.locator('#aiSkinPicker input:checked').count(),1);
   await page.locator('#aiSkinList').fill('Billow | Okarun | 59903\nNakroth — Killua (15012)\n[HOK] Edras: Vấn Tâm Kiếm');await page.locator('#aiLayout').selectOption('hotpick');await page.locator('#aiGame').selectOption('AOV + HOK');await page.locator('#aiCountAuto').uncheck();await page.locator('#aiCount').fill('120');
   const generated=await page.locator('#aiPromptOutput').inputValue();assert.match(generated,/120 SKIN/);assert.match(generated,/HOT PICK/);assert.match(generated,/LaGucci/);assert.match(generated,/Vấn Tâm Kiếm/);assert.ok(!generated.includes(adminToken));
+  await page.locator('#generateAICover').click();await page.locator('#aiGeneratedResult').waitFor();await page.locator('#useGeneratedCover').click();assert.match(await page.locator('#coverImage').inputValue(),/LaGucci-AI-.*\.webp/);assert.equal(imageJob.operation,'generate');
   await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.__coverPromptCopied=text;}}}));await page.locator('#copyCoverPrompt').click();assert.equal(await page.evaluate(()=>window.__coverPromptCopied),generated);
   const promptDownloadEvent=page.waitForEvent('download');await page.locator('#downloadCoverPrompt').click();const promptDownload=await promptDownloadEvent;await promptDownload.saveAs('.qa/cover-prompt.txt');assert.equal(await fs.readFile('.qa/cover-prompt.txt','utf8'),generated);
   const coverChooser=page.waitForEvent('filechooser');await page.locator('#chooseAICover').click();await (await coverChooser).setFiles('public/assets/airi.jpg');assert.match(await page.locator('#coverImage').inputValue(),/^assets\/user\//);
@@ -78,6 +85,6 @@ try{
   await page.goto(base);await page.locator('.pack-card').first().waitFor();assert.equal(await page.locator('.pack-card').count(),2);
   const reducedContext=await browser.newContext({reducedMotion:'reduce'}),reduced=await reducedContext.newPage();await reduced.goto(base);await reduced.locator('.pack-card').first().waitFor();assert.equal(await reduced.locator('#motionToggle').getAttribute('aria-pressed'),'false');await reducedContext.close();
   assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
-  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,admin_auth_fixture_gate:true,token_not_stored:true,cover_prompt_templates:true,random_featured_skins:true,prompt_copy_download_and_cover_picker:true,cover_prompt_prefs_restored:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
+  const result={ok:true,search_filters:true,real_3105_download:true,responsive_widths:[1440,768,390,360],modal_and_keyboard:true,admin_auth_fixture_gate:true,token_not_stored:true,cover_prompt_templates:true,random_featured_skins:true,generated_cover_selection_fixture:true,prompt_copy_download_and_cover_picker:true,cover_prompt_prefs_restored:true,owner_draft_and_file_bundle:true,lost_draft_file_guard:true,local_draft_not_public:true,images_and_console:'passed',reduced_motion:true};
   await fs.writeFile('.qa/browser-result.json',JSON.stringify(result,null,2));console.log(JSON.stringify(result));
 }finally{await browser.close();}

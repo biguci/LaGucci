@@ -21,7 +21,11 @@ jobs:
       - name: Validate catalog and downloads
         run: python3 tools/validate.py
       - name: Check admin authorization and atomic publication
-        run: node --test tests/github-admin.test.mjs tests/cover-prompt.test.mjs
+        run: node --test tests/github-admin.test.mjs tests/cover-prompt.test.mjs tests/image-jobs.test.mjs
+      - name: Check image backend without paid API calls
+        run: |
+          python3 -m pip install --disable-pip-version-check Pillow==13.0.0
+          python3 -m unittest discover -s tests -p test_generate_cover.py -q
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

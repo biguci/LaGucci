@@ -2,6 +2,7 @@ __pycache__/
 node_modules/
 .cache/
 .qa/
+ai-output/
 *.log
 *.zip.tmp
 *.code-workspace

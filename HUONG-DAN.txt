@@ -12,7 +12,7 @@ NỘI DUNG BAN ĐẦU
 1. Mở https://biguci.github.io/LaGucci/admin.html.
 2. Dùng token GitHub của tài khoản biguci, được giới hạn vào repository LaGucci.
 3. Tạo fine-grained personal access token: Repository access > Only select repositories > LaGucci.
-4. Cấp Contents: Read and write. Dán token vào ô đăng nhập trên website.
+4. Cấp Contents: Read and write và Actions: Read and write. Dán token vào ô đăng nhập trên website.
 5. Phiên chỉ giữ trong bộ nhớ tab. Đóng tab hoặc Đăng xuất sẽ kết thúc phiên.
 Token không được ghi vào source, dữ liệu pack, localStorage hoặc sessionStorage.
 Hướng dẫn chính thức: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
@@ -25,17 +25,31 @@ Hướng dẫn chính thức: https://docs.github.com/en/authentication/keeping-
 5. GitHub Pages tự triển khai. Trang quản trị báo khi website đã cập nhật.
 6. Có thể xem commit và tiến trình GitHub Actions bằng link trên trang.
 
-TẠO PROMPT ẢNH BÌA AI
-1. Trong phần Ảnh bìa, mở Prompt ảnh bìa AI.
+TẠO ẢNH BÌA AI TRỰC TIẾP BẰNG GEMINI
+Thiết lập một lần:
+- Tạo khóa mới tại https://aistudio.google.com/api-keys. Thu hồi khóa nếu đã gửi trong chat.
+- Mở https://github.com/biguci/LaGucci/settings/secrets/actions > New repository secret.
+- Name: GEMINI_API_KEY. Secret: dán khóa Gemini mới rồi Add secret.
+- Khóa chỉ dùng trong GitHub Actions; không dán vào website, source hoặc chat.
+- Model mặc định: gemini-nano-banana-2.1. Có thể đổi qua repository variable GEMINI_IMAGE_MODEL.
+- Các model ảnh có thể cần bật Google Billing; mỗi lần Tạo ảnh AI sử dụng hạn mức API của chủ khóa.
+- Token đăng nhập quản trị GitHub cần Contents: Read and write và Actions: Read and write.
+
+1. Trong phần Ảnh bìa, mở Tạo ảnh bìa AI.
 2. Bấm Lấy danh sách bài đang sửa hoặc dán list, mỗi dòng một skin.
    Ví dụ: Billow | Okarun | 59903 hoặc Nakroth — Killua.
 3. Chọn bố cục: Pack lớn, Đội hình AOV × HOK, Hot Pick, hoặc Poster một skin.
 4. Chọn 1–6 skin nổi bật hoặc dùng nút Chọn ngẫu nhiên. Poster dùng 1 skin.
 5. Prompt tự cập nhật; tổng số skin trên ảnh tính theo toàn bộ danh sách.
-6. Sao chép prompt hoặc tải file .txt, dùng trong công cụ tạo ảnh AI cùng ảnh skin gốc.
-7. Tải ảnh AI về và bấm Chọn ảnh AI đã tạo để đưa vào bài đăng.
-Đây là bộ tạo prompt theo mẫu, không gọi dịch vụ sinh ảnh AI trực tiếp.
-Cấu hình được nhớ riêng theo pack trên trình duyệt hiện tại.
+6. Chọn độ phân giải 1K hoặc 2K, bấm Tạo ảnh AI rồi chờ kết quả ngay trên trang.
+7. Bấm Dùng làm ảnh bìa, chỉnh bài và Đăng lên website khi sẵn sàng.
+8. Có thể tải ảnh WebP về máy. Prompt tự tạo vẫn có nút sao chép/tải .txt khi cần.
+Kiểm tra cấu hình chỉ kiểm tra secret đã tồn tại, không gọi Gemini và không xác minh hạn mức/quyền model.
+Cấu hình và mã yêu cầu được nhớ theo pack trên trình duyệt. Sau khi tải lại trang cần đăng nhập GitHub lại.
+Backend không tự gọi lại Gemini khi mất kết nối; dùng Kiểm tra lại kết quả để theo dõi yêu cầu cũ.
+Kết quả ở nhánh codex/lagucci-ai-results và artifact 7 ngày; chọn dùng ảnh chưa tự đăng bài lên main.
+Ảnh tạo theo tên skin và mô tả, chưa gửi hình skin gốc làm ảnh tham chiếu; độ giống nhân vật tùy Gemini.
+Tài liệu: https://aistudio.google.com/docs/image-generation
 
 GIỚI HẠN VÀ BẢN NHÁP
 - ZIP / .3105 tối đa 90 MB mỗi file. Ảnh JPG, PNG, WebP, GIF tối đa 5 MB.
@@ -52,6 +66,7 @@ public/data/packs.json   Danh sách và metadata pack.
 public/downloads/        File tải xuống được tham chiếu trong danh sách.
 public/assets/           Giao diện, ảnh và font đã đóng gói, không cần CDN.
 .github/workflows/pages.yml  Tự kiểm tra và triển khai Pages khi push main.
+.github/workflows/generate-cover.yml  Backend tạo ảnh Gemini chỉ cho biguci.
 
 CHẠY TRÊN MÁY
 python tools/preview.py

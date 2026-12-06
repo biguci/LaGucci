@@ -1,8 +1,10 @@
 import {$,node,toast,downloadBlob} from './core.js';
 import {parseSkins,randomSelection,buildCoverPrompt,LAYOUTS} from './cover-prompt.js';
+import {createImageGeneration} from './image-generation-ui.js';
 const STORAGE='lagucci-cover-prompts-v1';
-export function createCoverStudio({getCurrentPack,chooseImage}){
+export function createCoverStudio({getCurrentPack,chooseImage,getImageService,applyImage}){
   let rows=[],selected=[],key='',timer=0;
+  const imageStudio=createImageGeneration({getService:getImageService,getPrompt:()=>$('aiPromptOutput').value,applyImage});
   const controls=['aiSkinList','aiLayout','aiCount','aiHeadline','aiVersion','aiGame','aiBadges','aiGrid','aiCountAuto'];
   function config(){return Object.fromEntries(controls.map(id=>[id,$(id).type==='checkbox'?$(id).checked:$(id).value]).concat([['selected',selected]]));}
   function flush(){if(!key)return;try{const stored=JSON.parse(localStorage.getItem(STORAGE)||'{}');stored[key]=config();localStorage.setItem(STORAGE,JSON.stringify(stored));}catch{}}
@@ -20,7 +22,7 @@ export function createCoverStudio({getCurrentPack,chooseImage}){
     $('aiSelectionSummary').textContent=`${rows.length} skin trong danh sách · ${selected.length} skin nổi bật đã chọn`;
     try{
       $('aiPromptOutput').value=buildCoverPrompt({rows,selected,layout:$('aiLayout').value,count:$('aiCount').value,headline:$('aiHeadline').value,version:$('aiVersion').value,game:$('aiGame').value,badges:$('aiBadges').value,grid:$('aiGrid').checked});
-      $('aiPromptStatus').textContent='Prompt đã sẵn sàng. Sao chép vào công cụ tạo ảnh AI cùng ảnh skin tham chiếu.';$('copyCoverPrompt').disabled=false;$('downloadCoverPrompt').disabled=false;
+      $('aiPromptStatus').textContent='Mô tả đã sẵn sàng cho nút Tạo ảnh AI.';$('copyCoverPrompt').disabled=false;$('downloadCoverPrompt').disabled=false;
     }catch(error){$('aiPromptOutput').value='';$('aiPromptStatus').textContent=rows.length?error.message:'Dán danh sách skin hoặc lấy danh sách từ bài đang sửa.';$('copyCoverPrompt').disabled=true;$('downloadCoverPrompt').disabled=true;}
   }
   function parse(keep=true){rows=parseSkins($('aiSkinList').value);selected=keep?selected.filter(id=>rows.some(row=>row.key===id)):[];if(!selected.length)selected=rows.slice(0,$('aiLayout').value==='portrait'?1:3).map(row=>row.key);refresh();}
@@ -38,5 +40,5 @@ export function createCoverStudio({getCurrentPack,chooseImage}){
   $('copyCoverPrompt').onclick=async()=>{const text=$('aiPromptOutput').value;if(!text)return;try{await navigator.clipboard.writeText(text);toast('Đã sao chép prompt ảnh bìa.');}catch{$('aiPromptOutput').focus();$('aiPromptOutput').select();toast('Hãy sao chép phần prompt đã được chọn.');}};
   $('downloadCoverPrompt').onclick=()=>{if($('aiPromptOutput').value)downloadBlob(new Blob([$('aiPromptOutput').value],{type:'text/plain;charset=utf-8'}),'LaGucci-prompt-anh-bia.txt');};
   $('chooseAICover').onclick=chooseImage;
-  return {load(pack){clearTimeout(timer);flush();key=pack?.id||'';$('aiLayout').value='mosaic';$('aiGrid').checked=true;fill(getCurrentPack());try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'{}')[key];if(saved){for(const id of controls)if(id in saved){if($(id).type==='checkbox')$(id).checked=Boolean(saved[id]);else $(id).value=saved[id];}if(!LAYOUTS[$('aiLayout').value])$('aiLayout').value='mosaic';rows=parseSkins($('aiSkinList').value);selected=Array.isArray(saved.selected)?saved.selected:[];refresh();}}catch{}},reset(){clearTimeout(timer);flush();key='';rows=[];selected=[];}};
+  return {load(pack){clearTimeout(timer);flush();key=pack?.id||'';$('aiLayout').value='mosaic';$('aiGrid').checked=true;fill(getCurrentPack());try{const saved=JSON.parse(localStorage.getItem(STORAGE)||'{}')[key];if(saved){for(const id of controls)if(id in saved){if($(id).type==='checkbox')$(id).checked=Boolean(saved[id]);else $(id).value=saved[id];}if(!LAYOUTS[$('aiLayout').value])$('aiLayout').value='mosaic';rows=parseSkins($('aiSkinList').value);selected=Array.isArray(saved.selected)?saved.selected:[];refresh();}}catch{}imageStudio.load(key);},reset(){clearTimeout(timer);flush();key='';rows=[];selected=[];imageStudio.reset();}};
 }
