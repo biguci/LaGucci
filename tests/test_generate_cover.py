@@ -64,6 +64,10 @@ class CoverJobs(unittest.TestCase):
         def opener(request,timeout):raise urllib.error.HTTPError(request.full_url,429,'error',{},io.BytesIO(b'{"error":{"status":"RESOURCE_EXHAUSTED"}}'))
         with self.assertRaises(JobError)as caught:generate_image('private-test-secret','Create cover','1K',opener=opener)
         self.assertEqual(caught.exception.code,'quota_exceeded');self.assertNotIn('private-test-secret',str(caught.exception))
+    def test_cloudflare_diagnostic_removes_credentials(self):
+        def opener(request,timeout):raise urllib.error.HTTPError(request.full_url,400,'error',{},io.BytesIO(json.dumps({'errors':[{'code':5006,'message':'Bad input private-test-secret account '+('a'*32)+' Bearer sensitive-token'}]}).encode()))
+        with self.assertRaises(JobError)as caught:generate_cloudflare('private-test-secret','Create cover','1K','a'*32,opener=opener)
+        diagnostic=json.dumps(caught.exception.diagnostic);self.assertIn('5006',diagnostic);self.assertNotIn('private-test-secret',diagnostic);self.assertNotIn('sensitive-token',diagnostic);self.assertNotIn('a'*32,diagnostic)
     def test_cloudflare_configuration_and_dispatch_do_not_fall_back_to_paid_gemini(self):
         with tempfile.TemporaryDirectory()as directory:
             event=self.event();event['inputs']['provider']='cloudflare';store=Store();gemini=Mock();cloudflare=Mock(return_value=b'webp')

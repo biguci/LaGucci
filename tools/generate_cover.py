@@ -20,7 +20,7 @@ SIZE='16:9'
 MAX_IMAGE=5*1024*1024
 
 class JobError(Exception):
-    def __init__(self,code,message):super().__init__(message);self.code=code
+    def __init__(self,code,message,diagnostic=None):super().__init__(message);self.code=code;self.diagnostic=diagnostic
 
 def validate_event(event,repository):
     if repository!=REPO or event.get('sender',{}).get('login','').lower()!='biguci':raise JobError('forbidden','Chỉ quản trị biguci được tạo ảnh.')
@@ -112,7 +112,15 @@ def generate_cloudflare(api_key,prompt,resolution,account,opener=urllib.request.
     except urllib.error.HTTPError as exc:
         if exc.code in(402,429):raise JobError('quota_exceeded','Cloudflare đã hết hạn mức hoặc đang giới hạn. Trên gói Free, chờ hạn mức 10.000 Neurons đặt lại lúc 07:00 giờ Việt Nam mỗi ngày.')from None
         if exc.code in(401,403):raise JobError('invalid_api_key','Kiểm tra CLOUDFLARE_API_TOKEN, Account ID và quyền Workers AI: Read/Edit.')from None
-        raise JobError('provider_rejected','Cloudflare chưa tạo được ảnh. Kiểm tra Workers AI trong tài khoản và thử lại sau.')from None
+        diagnostic={'http_status':exc.code}
+        try:
+            error=json.loads(exc.read()).get('errors',[{}])[0]
+            if isinstance(error.get('code'),int):diagnostic['provider_code']=error['code']
+            detail=str(error.get('message','')).replace(api_key,'[redacted]').replace(account,'[redacted]')
+            detail=re.sub(r'(?i)bearer\s+[A-Za-z0-9_.-]+','Bearer [redacted]',detail)
+            diagnostic['detail']=detail[:400]
+        except Exception:pass
+        raise JobError('provider_rejected','Cloudflare chưa tạo được ảnh. Kiểm tra Workers AI trong tài khoản và thử lại sau.',diagnostic)from None
     except (OSError,TimeoutError,json.JSONDecodeError,UnicodeDecodeError):raise JobError('request_uncertain','Chưa xác nhận được kết quả Cloudflare. Kiểm tra lượt dùng trước khi tạo yêu cầu mới.')from None
     if not isinstance(result,dict)or result.get('success')is False or not isinstance(result.get('result'),dict)or not result['result'].get('image'):raise JobError('provider_rejected','Cloudflare chưa trả về ảnh. Kiểm tra quyền Workers AI và hạn mức tài khoản.')
     return encode_image(result['result']['image'])
@@ -205,7 +213,7 @@ def run_job(event,repository,key,store,model=MODEL,generator=generate_image,outp
             kwargs={'references':references}if references else {}
             raw=cloudflare_generator(key,prompt,resolution,cloudflare_account,**kwargs)if provider=='cloudflare'else generator(key,prompt,resolution,model,**kwargs)
             result['status']='succeeded';(output/'cover.webp').write_bytes(raw)
-    except JobError as exc:result.update(status='failed',error={'code':exc.code,'message':str(exc)})
+    except JobError as exc:result.update(status='failed',error={'code':exc.code,'message':str(exc),**({'diagnostic':exc.diagnostic}if exc.diagnostic else{})})
     except Exception:result.update(status='failed',error={'code':'request_uncertain','message':'Chưa xác nhận được kết quả dịch vụ ảnh. Kiểm tra lượt dùng trước khi tạo yêu cầu mới.'})
     (output/'result.json').write_text(json.dumps(result,ensure_ascii=False,indent=2),'utf8')
     store.save(result,raw)
