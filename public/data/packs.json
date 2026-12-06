@@ -9,7 +9,7 @@
   "packs": [
     {
       "id": "r16-20-skin-high",
-      "title": "20 Skin · Máy mạnh",
+      "title": "20 Skin / UPDATE NEW",
       "subtitle": "Bộ sưu tập AOV từ LaGucci R16",
       "description": "Dành cho thiết bị ưu tiên chất lượng hiệu ứng. Gói 20 tướng, tích hợp Joy, thông báo hạ và camera +75%. Chọn ZIP để dán thủ công hoặc .3105 để nhập vào ứng dụng 3105.",
       "version": "R16",
@@ -161,23 +161,24 @@
       ],
       "files": [
         {
-          "format": "3105",
-          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayManh.3105",
-          "bytes": 13837147,
-          "sha256": "57821d20a48c7dd6b7abbbba3bb4bd6ac7d778161d3249f001517e1e618c5c75"
-        },
-        {
           "format": "zip",
           "url": "downloads/LaGucci_R16_20Skin_Cam75_MayManh.zip",
           "bytes": 5976774,
           "sha256": "1883da53448a41ae038faf0557ea485a5023bba7c7efeda7ba8b626c3e36c514"
+        },
+        {
+          "format": "3105",
+          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayManh.3105",
+          "bytes": 13837147,
+          "sha256": "57821d20a48c7dd6b7abbbba3bb4bd6ac7d778161d3249f001517e1e618c5c75"
         }
       ],
       "backup": {
         "url": "downloads/LaGucci_R16_20Skin_Cam75-backup.zip",
         "bytes": 5740871,
         "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
-      }
+      },
+      "coverImage": "assets/user/1796536715356-0358fbd5-9a03-4e12-a228-e22e405a309c.png"
     },
     {
       "id": "r16-20-skin-low",
@@ -191,7 +192,7 @@
       "camera": 75,
       "date": "2026-12-06",
       "featured": false,
-      "published": true,
+      "published": false,
       "theme": "blue",
       "portraits": [
         "assets/billow.jpg",
@@ -333,23 +334,29 @@
       ],
       "files": [
         {
-          "format": "3105",
-          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayYeu.3105",
-          "bytes": 13512626,
-          "sha256": "72d15498f15959220053858f4e5f44f60c275e6ec573dfde7f2aee51388aaac9"
-        },
-        {
           "format": "zip",
           "url": "downloads/LaGucci_R16_20Skin_Cam75_MayYeu.zip",
           "bytes": 5963876,
           "sha256": "e8ac4bb871f65c431ad4546105ac0dace857e5830da89c174128e51b6285b981"
+        },
+        {
+          "format": "3105",
+          "url": "downloads/LaGucci_R16_20Skin_Cam75_MayYeu.3105",
+          "bytes": 13512626,
+          "sha256": "72d15498f15959220053858f4e5f44f60c275e6ec573dfde7f2aee51388aaac9"
         }
       ],
       "backup": {
         "url": "downloads/LaGucci_R16_20Skin_Cam75-backup.zip",
         "bytes": 5740871,
         "sha256": "1958846c5a5b2971bc7fefdb94ca91e59f76c0f74bbab78db307d3870db951a3"
-      }
+      },
+      "coverImage": ""
     }
-  ]
+  ],
+  "publication": {
+    "id": "1f616200-5322-4185-80c6-1aba5e92961e",
+    "at": "2026-12-06T05:59:06.456Z",
+    "by": "biguci"
+  }
 }
