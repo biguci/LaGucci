@@ -1,8 +1,10 @@
 import {$,node,safeURL,bytes,validateData,cover,toast,downloadBlob} from './core.js';
 import {makeZip} from './zip.js';
 import {GitHubAdmin,referencedFiles} from './github-admin.js';
+import {createCoverStudio} from './cover-prompt-ui.js';
 const KEY='lagucci-pack-studio-v1';let data=null,current=-1,dirty=false,pending=new Map(),missingFiles=new Set(),fileMeta={},objectURLs=new Map();
 let client=null,baseSha=null,publishing=false,watchId=0;
+const coverStudio=createCoverStudio({getCurrentPack(){if(current<0||!data)return null;return {...data.packs[current],skinsText:$('skinRows').value,skinCount:Number($('skinCount').value)||1,version:$('version').value,camera:Number($('camera').value),tags:$('tags').value.split(',').map(s=>s.trim())};},chooseImage:()=>$('coverFile').click()});
 const fields=['title','packId','subtitle','description','version','gameVersion','quality','skinCount','camera','date','theme','tags','coverImage','zipUrl','f3105Url','backupUrl','notes','skinRows','published','featured'];
 function status(message){$('draftStatus').textContent=message;}
 function persist(){try{localStorage.setItem(KEY,JSON.stringify({data,baseSha,pendingPaths:[...new Set([...missingFiles,...pending.keys()])],saved:new Date().toISOString()}));status('Đã lưu bản nháp trên trình duyệt · chưa đăng lên website.');}catch{status('Không lưu được bản nháp trên trình duyệt. Hãy tải bản sao nội dung để giữ dữ liệu.');}}
@@ -14,7 +16,7 @@ function list(){
 function preview(){
   const p=current>=0?data.packs[current]:{},item={...p,title:$('title').value,skinCount:Number($('skinCount').value),quality:$('quality').value,version:$('version').value,theme:$('theme').value,coverImage:$('coverImage').value};
   const target=$('coverPreview');target.replaceChildren();const pendingURL=objectURLs.get(item.coverImage);
-  if(pendingURL){const box=node('div','pack-cover'),img=node('img','custom-cover');img.src=pendingURL;img.alt='Ảnh bìa đã chọn';box.append(img);target.append(box);}else target.append(cover(item));
+  if(pendingURL){const box=node('div','pack-cover'),img=node('img','custom-cover');img.src=pendingURL;img.alt='Ảnh bìa đã chọn';box.append(img);target.append(box);}else if(item.coverImage&&missingFiles.has('public/'+item.coverImage)&&!pending.has('public/'+item.coverImage)){target.append(node('p','field-note','Chọn lại ảnh bìa chưa đăng để xem trước và tải lên.'));}else target.append(cover(item));
 }
 function select(i){
   current=i;dirty=false;$('editorError').hidden=true;$('editorEmpty').hidden=i>=0;$('editorForm').hidden=i<0;fileMeta={};list();if(i<0)return;
@@ -22,7 +24,7 @@ function select(i){
   $('published').checked=p.published!==false;$('packId').value=p.id;$('tags').value=(p.tags||[]).join(', ');$('notes').value=(p.notes||[]).join('\n');
   $('skinRows').value=(p.skins||[]).map(s=>`${s.hero_name||'Tướng '+s.hero_id} | ${s.skin_name||''} | ${s.config_id}`).join('\n');
   for(const [slot,format]of [['zip','zip'],['f3105','3105'],['backup','backup']]){const f=slot==='backup'?p.backup:p.files.find(f=>f.format===format);$(slot+'Url').value=f?.url||'';fileMeta[slot]=f?{...f}:{};$(slot+'Info').textContent=f?.bytes?bytes(f.bytes):'';}
-  $('editorTitle').textContent='Chỉnh sửa · '+p.title;preview();
+  $('editorTitle').textContent='Chỉnh sửa · '+p.title;preview();coverStudio.load(p);
 }
 function fail(message){$('editorError').textContent=message;$('editorError').hidden=false;toast(message);}
 function saveCurrent(){
@@ -106,7 +108,7 @@ $('adminLoginForm').onsubmit=async event=>{
 };
 $('adminLogout').onclick=()=>{
   if(publishing)return;if(data)persist();client?.logout();client=null;baseSha=null;data=null;current=-1;dirty=false;pending.clear();missingFiles.clear();watchId++;
-  for(const url of objectURLs.values())URL.revokeObjectURL(url);objectURLs.clear();$('adminWorkspace').hidden=true;$('loginGate').hidden=false;$('adminToken').value='';$('loginError').hidden=true;$('adminToken').focus();toast('Đã đăng xuất quản trị.');
+  for(const url of objectURLs.values())URL.revokeObjectURL(url);objectURLs.clear();coverStudio.reset();$('adminWorkspace').hidden=true;$('loginGate').hidden=false;$('adminToken').value='';$('loginError').hidden=true;$('adminToken').focus();toast('Đã đăng xuất quản trị.');
 };
 $('publishDirect').onclick=async()=>{
   if(publishing||!client||!data||!saveCurrent())return;

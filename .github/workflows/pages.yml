@@ -21,7 +21,7 @@ jobs:
       - name: Validate catalog and downloads
         run: python3 tools/validate.py
       - name: Check admin authorization and atomic publication
-        run: node --test tests/github-admin.test.mjs
+        run: node --test tests/github-admin.test.mjs tests/cover-prompt.test.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

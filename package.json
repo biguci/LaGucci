@@ -8,6 +8,6 @@
     "preview": "python tools/preview.py",
     "check": "python tools/validate.py",
     "test:browser": "node tests/browser.mjs",
-    "test:unit": "node --test tests/github-admin.test.mjs"
+    "test:unit": "node --test tests/github-admin.test.mjs tests/cover-prompt.test.mjs"
   }
 }

@@ -25,6 +25,18 @@ Hướng dẫn chính thức: https://docs.github.com/en/authentication/keeping-
 5. GitHub Pages tự triển khai. Trang quản trị báo khi website đã cập nhật.
 6. Có thể xem commit và tiến trình GitHub Actions bằng link trên trang.
 
+TẠO PROMPT ẢNH BÌA AI
+1. Trong phần Ảnh bìa, mở Prompt ảnh bìa AI.
+2. Bấm Lấy danh sách bài đang sửa hoặc dán list, mỗi dòng một skin.
+   Ví dụ: Billow | Okarun | 59903 hoặc Nakroth — Killua.
+3. Chọn bố cục: Pack lớn, Đội hình AOV × HOK, Hot Pick, hoặc Poster một skin.
+4. Chọn 1–6 skin nổi bật hoặc dùng nút Chọn ngẫu nhiên. Poster dùng 1 skin.
+5. Prompt tự cập nhật; tổng số skin trên ảnh tính theo toàn bộ danh sách.
+6. Sao chép prompt hoặc tải file .txt, dùng trong công cụ tạo ảnh AI cùng ảnh skin gốc.
+7. Tải ảnh AI về và bấm Chọn ảnh AI đã tạo để đưa vào bài đăng.
+Đây là bộ tạo prompt theo mẫu, không gọi dịch vụ sinh ảnh AI trực tiếp.
+Cấu hình được nhớ riêng theo pack trên trình duyệt hiện tại.
+
 GIỚI HẠN VÀ BẢN NHÁP
 - ZIP / .3105 tối đa 90 MB mỗi file. Ảnh JPG, PNG, WebP, GIF tối đa 5 MB.
 - Tên file mới có mã hash/timestamp để giữ nguyên các link cũ.
