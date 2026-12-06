@@ -8,5 +8,14 @@
   "created_at": "2026-12-06T06:52:08.191059+00:00",
   "api_called": true,
   "reference_count": 1,
-  "status": "generating"
+  "status": "failed",
+  "error": {
+    "code": "provider_rejected",
+    "message": "Cloudflare chưa tạo được ảnh. Kiểm tra Workers AI trong tài khoản và thử lại sau.",
+    "diagnostic": {
+      "http_status": 400,
+      "provider_code": 3030,
+      "detail": "AiError: AiError: Your output has been flagged. Please choose another prompt / input image combination (550d0bc8-25b7-4fa0-87e9-2dac40fe3428)"
+    }
+  }
 }
